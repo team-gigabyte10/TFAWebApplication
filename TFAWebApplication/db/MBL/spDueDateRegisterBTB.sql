@@ -35,7 +35,7 @@ BEGIN
     ;WITH LC_Aggregated AS (
         SELECT 
             GroupSysID,
-            STRING_AGG(ISNULL(NULLIF(lcno, ''), NULLIF(BBLCSCNumber, '')), ', ') AS all_lcs
+            STRING_AGG(NULLIF(LTRIM(RTRIM(lcno)), ''), ', ') AS all_lcs
         FROM masterdoc WITH(NOLOCK)
         WHERE IsDeleted = 0
         GROUP BY GroupSysID
