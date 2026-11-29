@@ -59,7 +59,7 @@ BEGIN
             FCHeld.WORKING_BALANCE,
             ROW_NUMBER() OVER (PARTITION BY FCHeld.RECID ORDER BY FCHeld.ImportDate DESC) AS rn
         FROM [EFA_API_Exchange]..tblLoanListingFCHeldAPIExchange FCHeld WITH(NOLOCK)
-    )
+    ),
 
     -- 5. Main Due Date Register Query
     ResultData AS (
