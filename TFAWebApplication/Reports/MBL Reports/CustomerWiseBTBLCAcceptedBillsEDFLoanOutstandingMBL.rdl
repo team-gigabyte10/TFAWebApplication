@@ -44,10 +44,10 @@
             <Value>=Parameters!AsOnDate.Value</Value>
           </QueryParameter>
           <QueryParameter Name="@CustomerID">
-            <Value>=Parameters!CustomerID.Value</Value>
+            <Value>=IIf(Not String.IsNullOrEmpty(Parameters!Customer.Value), Parameters!Customer.Value, IIf(Not String.IsNullOrEmpty(Parameters!CustomerID.Value), Parameters!CustomerID.Value, Nothing))</Value>
           </QueryParameter>
           <QueryParameter Name="@BranchID">
-            <Value>=Parameters!BranchID.Value</Value>
+            <Value>=IIf(Not String.IsNullOrEmpty(Parameters!Branch.Value), Parameters!Branch.Value, IIf(Not String.IsNullOrEmpty(Parameters!BranchID.Value), Parameters!BranchID.Value, Nothing))</Value>
           </QueryParameter>
         </QueryParameters>
         <CommandType>StoredProcedure</CommandType>
@@ -1748,16 +1748,48 @@
       <DataType>DateTime</DataType>
       <Prompt>As On Date</Prompt>
     </ReportParameter>
+    <ReportParameter Name="Customer">
+      <DataType>String</DataType>
+      <Nullable>true</Nullable>
+      <AllowBlank>true</AllowBlank>
+      <DefaultValue>
+        <Values>
+          <Value xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true" />
+        </Values>
+      </DefaultValue>
+      <Prompt>Customer</Prompt>
+    </ReportParameter>
     <ReportParameter Name="CustomerID">
       <DataType>String</DataType>
       <Nullable>true</Nullable>
       <AllowBlank>true</AllowBlank>
+      <DefaultValue>
+        <Values>
+          <Value xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true" />
+        </Values>
+      </DefaultValue>
       <Prompt>Customer ID</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="Branch">
+      <DataType>String</DataType>
+      <Nullable>true</Nullable>
+      <AllowBlank>true</AllowBlank>
+      <DefaultValue>
+        <Values>
+          <Value xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true" />
+        </Values>
+      </DefaultValue>
+      <Prompt>Branch</Prompt>
     </ReportParameter>
     <ReportParameter Name="BranchID">
       <DataType>String</DataType>
       <Nullable>true</Nullable>
       <AllowBlank>true</AllowBlank>
+      <DefaultValue>
+        <Values>
+          <Value xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true" />
+        </Values>
+      </DefaultValue>
       <Prompt>Branch ID</Prompt>
     </ReportParameter>
   </ReportParameters>

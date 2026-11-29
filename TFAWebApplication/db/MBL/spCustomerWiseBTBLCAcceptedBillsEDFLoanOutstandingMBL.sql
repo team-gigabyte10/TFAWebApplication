@@ -11,10 +11,18 @@ GO
 CREATE OR ALTER PROCEDURE [dbo].[spCustomerWiseBTBLCAcceptedBillsEDFLoanOutstandingMBL]
     @AsOnDate DATE,
     @CustomerID VARCHAR(50) = NULL,
-    @BranchID VARCHAR(50) = NULL
+    @BranchID VARCHAR(50) = NULL,
+    @Customer VARCHAR(50) = NULL,
+    @Branch VARCHAR(50) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
+
+    -- Consolidate customer and branch parameters
+    IF @CustomerID IS NULL OR @CustomerID = '' OR @CustomerID = 'ALL'
+        SET @CustomerID = @Customer;
+    IF @BranchID IS NULL OR @BranchID = '' OR @BranchID = 'ALL'
+        SET @BranchID = @Branch;
 
     -- Normalize optional parameters
     IF @CustomerID = '' OR @CustomerID = 'ALL' SET @CustomerID = NULL;
