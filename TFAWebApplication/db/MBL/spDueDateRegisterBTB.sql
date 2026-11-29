@@ -64,7 +64,13 @@ BEGIN
     -- 5. Main Due Date Register Query
     ResultData AS (
         SELECT DISTINCT
-            ISNULL(B.BranchName, '') AS BranchName,
+            -- Multi-tier Branch Name resolution
+            COALESCE(
+                NULLIF(LTRIM(RTRIM(B_FD.BranchName)), ''),
+                NULLIF(LTRIM(RTRIM(B_G.BranchName)), ''),
+                NULLIF(LTRIM(RTRIM(B_GAD.BranchName)), ''),
+                ''
+            ) AS BranchName,
             ISNULL(LC.BBLCNo, '') AS LCNo,
             ISNULL(FD.ReferenceNo, '') AS TFNoBILL,
             ISNULL(App.CustomerName, '') AS Applicant,
@@ -81,7 +87,24 @@ BEGIN
             CAST(ISNULL(ROUND((LFH.WORKING_BALANCE * ISNULL(cr.ConvertFactor, 1)) / NULLIF(@USDRATE, 0), 2), 0) AS NUMERIC(18, 2)) AS CurrentFCHeldBalance,
             ISNULL(FD.Currency, '') AS Currency,
             ISNULL(FD.BillAmount, 0) AS DocumentValue,
-            FD.MATURITY_DATE AS MaturityDate,
+            -- Maturity Date with multi-tier calculation & strictly typed as DATE
+            CONVERT(DATE, COALESCE(
+                TRY_CONVERT(DATE, NULLIF(LTRIM(RTRIM(FD.MATURITY_DATE)), '')),
+                CASE 
+                    WHEN ISNULL(FD.TENOR_DAYS, 0) > 0 AND FD.AcceptanceDate IS NOT NULL 
+                        THEN DATEADD(DAY, CAST(FD.TENOR_DAYS AS INT), FD.AcceptanceDate)
+                    WHEN ISNULL(LC.Tenor, 0) > 0 AND FD.AcceptanceDate IS NOT NULL 
+                        THEN DATEADD(DAY, CAST(LC.Tenor AS INT), FD.AcceptanceDate)
+                    WHEN ISNULL(FD.TENOR_DAYS, 0) > 0 AND FD.BillGenerationDate IS NOT NULL 
+                        THEN DATEADD(DAY, CAST(FD.TENOR_DAYS AS INT), FD.BillGenerationDate)
+                    WHEN ISNULL(LC.Tenor, 0) > 0 AND FD.BillGenerationDate IS NOT NULL 
+                        THEN DATEADD(DAY, CAST(LC.Tenor AS INT), FD.BillGenerationDate)
+                    WHEN ISNULL(FD.TENOR_DAYS, 0) > 0 AND FD.DocReceiveDate IS NOT NULL 
+                        THEN DATEADD(DAY, CAST(FD.TENOR_DAYS AS INT), FD.DocReceiveDate)
+                    ELSE NULL
+                END,
+                LC.ExpiryDate
+            )) AS MaturityDate,
             -- Acceptance Serial / Number
             COALESCE(NULLIF(LTRIM(RTRIM(FD.AcceptanceIDNo)), ''), NULLIF(LTRIM(RTRIM(FD.ReferenceNo)), ''), '') AS AcceptanceNo,
             -- BB Acceptance ID / Bangladesh Bank Reference
@@ -91,7 +114,21 @@ BEGIN
                 WHEN FD.IsCancelled = 1 THEN 'Cancelled'
                 WHEN ISNULL(BP.TotalPaymentAmount, 0) >= ISNULL(FD.BillAmount, 0) AND ISNULL(FD.BillAmount, 0) > 0 THEN 'Paid'
                 WHEN ISNULL(BP.TotalPaymentAmount, 0) > 0 AND ISNULL(BP.TotalPaymentAmount, 0) < ISNULL(FD.BillAmount, 0) THEN 'Partially Paid'
-                WHEN FD.MATURITY_DATE IS NOT NULL AND CAST(FD.MATURITY_DATE AS DATE) < CAST(GETDATE() AS DATE) THEN 'Overdue'
+                WHEN CONVERT(DATE, COALESCE(
+                        TRY_CONVERT(DATE, NULLIF(LTRIM(RTRIM(FD.MATURITY_DATE)), '')),
+                        CASE 
+                            WHEN ISNULL(FD.TENOR_DAYS, 0) > 0 AND FD.AcceptanceDate IS NOT NULL 
+                                THEN DATEADD(DAY, CAST(FD.TENOR_DAYS AS INT), FD.AcceptanceDate)
+                            WHEN ISNULL(LC.Tenor, 0) > 0 AND FD.AcceptanceDate IS NOT NULL 
+                                THEN DATEADD(DAY, CAST(LC.Tenor AS INT), FD.AcceptanceDate)
+                            WHEN ISNULL(FD.TENOR_DAYS, 0) > 0 AND FD.BillGenerationDate IS NOT NULL 
+                                THEN DATEADD(DAY, CAST(FD.TENOR_DAYS AS INT), FD.BillGenerationDate)
+                            WHEN ISNULL(LC.Tenor, 0) > 0 AND FD.BillGenerationDate IS NOT NULL 
+                                THEN DATEADD(DAY, CAST(LC.Tenor AS INT), FD.BillGenerationDate)
+                            ELSE NULL
+                        END,
+                        LC.ExpiryDate
+                     )) < CAST(GETDATE() AS DATE) THEN 'Overdue'
                 ELSE 'Accepted'
             END AS BillStatus,
             -- Document Identifier No
@@ -103,7 +140,9 @@ BEGIN
             LEFT JOIN SystemManager..CustomerProfileMaster App WITH(NOLOCK) ON App.CustomerID = FD.CustomerID 
             LEFT JOIN SystemManager..Contacts Bene WITH(NOLOCK) ON Bene.Code = LC.Benificiary
             LEFT JOIN SystemManager..Contacts BeneByName WITH(NOLOCK) ON LTRIM(RTRIM(BeneByName.Name)) = LTRIM(RTRIM(LC.Benificiary))
-            LEFT JOIN SystemManager..BankProfileBranch B WITH(NOLOCK) ON B.BranchID = FD.BranchID
+            LEFT JOIN SystemManager..BankProfileBranch B_FD WITH(NOLOCK) ON B_FD.BranchID = FD.BranchID
+            LEFT JOIN SystemManager..BankProfileBranch B_G WITH(NOLOCK) ON B_G.BranchID = G.BankBranchID
+            LEFT JOIN SystemManager..BankProfileBranch B_GAD WITH(NOLOCK) ON B_GAD.BranchID = G.ADBranchID
             LEFT JOIN BillPayments BP ON BP.FDAID = FD.FDAID
             LEFT JOIN LatestFCHeld LFH ON LFH.RECID = G.MarginAccount AND LFH.rn = 1
             LEFT JOIN SystemManager..CurrencyLatestRate cr WITH(NOLOCK) ON cr.CurrencyCode = LFH.CURRENCY AND cr.RateFor = 'TT CLEAN'
