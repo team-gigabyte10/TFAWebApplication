@@ -4,15 +4,19 @@ GO
 /****** 
   Script: CustomerWiseBTBLCAcceptedBillsEDFLoanOutstandingMBL_Menu_Fix.sql
   Purpose: 
-    Fixes HTTP 500 error in ReportPrint.aspx?ReportId=19010 by ensuring:
-    1. Only AsOnDate parameter exists in ReportSuiteField (matching RDL and SP).
-    2. Any old or duplicate parameters (Customer, Branch, CustomerID) are removed.
-    3. Displays the ReportSuite configuration (ReportPath, ReportName, ConName) for verification.
+    1. Aligns ReportSuite and ReportSuiteField configuration for ReportId = 19010
+       exactly according to the working standard of PCCalculationPBL (ReportId = 1100342).
+    2. RDL File location: \\192.168.1.3\wwwroot\MBLTEST\Reports\Transaction\CustomerWiseBTBLCAcceptedBillsEDFLoanOutstandingMBL.rdl
+       ReportPath is set to '\\Reports\Transaction\'
+    3. Parameters:
+       - AsOnDate:   DateTime, Mandatory (MultiSelect = 0, FilterOnly = 0)
+       - BranchID:   String, Optional (MultiSelect = 1, FilterOnly = 0)
+       - CustomerID: String, Optional (MultiSelect = 1, FilterOnly = 0)
 ******/
 
 DECLARE @ReportId INT = 19010;
 
--- Fallback check by name if 19010 is not found
+-- Ensure ReportId exists in ReportSuite or find it by name
 IF NOT EXISTS (SELECT 1 FROM ReportSuite WHERE ReportId = @ReportId)
 BEGIN
     SELECT @ReportId = ReportId 
@@ -25,23 +29,43 @@ IF @ReportId IS NOT NULL
 BEGIN
     PRINT 'Operating on ReportId: ' + CAST(@ReportId AS VARCHAR(20));
 
-    -- 1. Remove parent dependencies
+    -- Step 1: Update ReportSuite to match physical path \\192.168.1.3\wwwroot\MBLTEST\Reports\Transaction\
+    UPDATE ReportSuite
+    SET ReportPath = '\\Reports\Transaction\',
+        ReportName = 'CustomerWiseBTBLCAcceptedBillsEDFLoanOutstandingMBL.rdl',
+        ConName = 'OTS',
+        IsVisible = 1
+    WHERE ReportId = @ReportId;
+
+    PRINT 'Updated ReportSuite ReportPath to \\Reports\Transaction\ and ConName to OTS.';
+
+    -- Step 2: Clear old parameter definitions
     DELETE FROM ReportSuiteParentField 
     WHERE ReportFieldId IN (SELECT ReportFieldId FROM ReportSuiteField WHERE ReportId = @ReportId);
 
-    -- 2. Clear all parameter fields for this report
     DELETE FROM ReportSuiteField
     WHERE ReportId = @ReportId;
 
-    -- 3. Insert ONLY AsOnDate parameter (matching SP and RDL exactly)
+    -- Step 3: Insert Parameters matching standard PCCalculation pattern
     INSERT INTO ReportSuiteField 
         (ReportFieldId, ReportId, ValueField, LabelField, Label, DefaultValue, FieldType, MapField, IsSysParameter, ReferenceSource, Operators, FilterOnly, SeqNo, MultiSelect)
     VALUES 
-        (@ReportId * 100 + 1, @ReportId, 'AsOnDate', 'AsOnDate', 'As On Date', NULL, 'DateTime', NULL, 0, NULL, '=', 0, 1, 0);
+        -- 1. AsOnDate: Mandatory Date
+        (@ReportId * 100 + 1, @ReportId, 'AsOnDate', 'AsOnDate', 'As On Date', NULL, 'DateTime', NULL, 0, NULL, NULL, 0, 1, 0),
 
-    PRINT 'Configured ONLY AsOnDate parameter for ReportId: ' + CAST(@ReportId AS VARCHAR(20));
+        -- 2. BranchID: Optional Branch lookup (MultiSelect = 1)
+        (@ReportId * 100 + 2, @ReportId, 'BranchID', 'BranchName', 'Branch Name', NULL, 'String', NULL, 0, 
+         'SELECT DISTINCT BPB.BranchID, BPB.BranchName FROM SystemManager..BankProfileBranch BPB WITH(NOLOCK) WHERE BPB.IsDeleted = 0', 
+         NULL, 0, 2, 1),
 
-    -- 4. Verify ReportSuite entry
+        -- 3. CustomerID: Optional Customer lookup (MultiSelect = 1)
+        (@ReportId * 100 + 3, @ReportId, 'CustomerID', 'CustomerName', 'Customer Name', NULL, 'String', NULL, 0, 
+         'SELECT DISTINCT CPM.CustomerID, CPM.CustomerName FROM SystemManager..CustomerProfileMaster CPM WITH(NOLOCK) WHERE CPM.IsDeleted = 0', 
+         NULL, 0, 3, 1);
+
+    PRINT 'Configured 3 parameters: As On Date (Mandatory), Branch Name (Optional), Customer Name (Optional).';
+
+    -- Step 4: Verify ReportSuite configuration
     SELECT 
         RS.ReportId,
         RS.DisplayName,
@@ -52,16 +76,20 @@ BEGIN
     FROM ReportSuite RS WITH(NOLOCK)
     WHERE RS.ReportId = @ReportId;
 
-    -- 5. Verify ReportSuiteField entry
+    -- Step 5: Verify ReportSuiteField entries
     SELECT 
         RF.ReportFieldId,
         RF.ReportId,
         RF.ValueField,
+        RF.LabelField,
         RF.Label,
         RF.FieldType,
-        RF.SeqNo
+        CASE WHEN RF.MultiSelect = 0 THEN 'Mandatory (***)' ELSE 'Optional' END AS [Status],
+        RF.SeqNo,
+        CAST(RF.ReferenceSource AS VARCHAR(500)) AS ReferenceSource
     FROM ReportSuiteField RF WITH(NOLOCK)
-    WHERE RF.ReportId = @ReportId;
+    WHERE RF.ReportId = @ReportId
+    ORDER BY RF.SeqNo;
 END
 ELSE
 BEGIN

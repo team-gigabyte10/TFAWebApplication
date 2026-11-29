@@ -228,6 +228,8 @@ BEGIN
     --------------------------------------------------------------------------------------
     FinalData AS (
         SELECT 
+            B.BranchID,
+            B.CustomerID,
             B.BranchName,
             B.CustomerName,
             B.BTBLcNumber,
@@ -278,7 +280,9 @@ BEGIN
         EdfLoanOutstanding,
         EdfLoanMaturityDate,
         CustomerName,
-        BranchName
+        BranchName,
+        CustomerID,
+        BranchID
     FROM FinalData
     WHERE (TotalLcOS > 0 OR CurrentBillOS > 0 OR CurrentLoanOS > 0)
     ORDER BY BranchName, CustomerName, BTBLcNumber, RowRank;
