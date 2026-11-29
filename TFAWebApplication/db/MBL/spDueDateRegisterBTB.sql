@@ -66,13 +66,11 @@ BEGIN
         ISNULL(LC.BBLCNo, '') AS LCNo,
         ISNULL(FD.ReferenceNo, '') AS TFNoBILL,
         ISNULL(App.CustomerName, '') AS Applicant,
-        -- Beneficiary with multi-level lookup (by Code, by Name, by Drawer, fallback to plain text)
+        -- Beneficiary with multi-level lookup (by Code, by Name, fallback to plain text)
         COALESCE(
             NULLIF(LTRIM(RTRIM(Bene.Name)), ''), 
             NULLIF(LTRIM(RTRIM(BeneByName.Name)), ''), 
-            NULLIF(LTRIM(RTRIM(DrawerBene.Name)), ''), 
             NULLIF(LTRIM(RTRIM(LC.Benificiary)), ''), 
-            NULLIF(LTRIM(RTRIM(FD.Drawer)), ''), 
             ''
         ) AS Beneficiary,
         ISNULL(G.GroupRefNo, '') AS JobNo,
@@ -85,7 +83,7 @@ BEGIN
         -- Acceptance Serial / Number
         COALESCE(NULLIF(LTRIM(RTRIM(FD.AcceptanceIDNo)), ''), NULLIF(LTRIM(RTRIM(FD.ReferenceNo)), ''), '') AS AcceptanceNo,
         -- BB Acceptance ID / Bangladesh Bank Reference
-        COALESCE(NULLIF(LTRIM(RTRIM(FD.OtherMessageID)), ''), NULLIF(LTRIM(RTRIM(FD.AcceptanceIDNo)), ''), '') AS BBAcceptanceID,
+        COALESCE(NULLIF(LTRIM(RTRIM(FD.AcceptanceIDNo)), ''), NULLIF(LTRIM(RTRIM(FD.ExternalId)), ''), '') AS BBAcceptanceID,
         -- Bill Status: Option A (Lifecycle based on Payments and Maturity Date)
         CASE 
             WHEN FD.IsCancelled = 1 THEN 'Cancelled'
@@ -103,7 +101,6 @@ BEGIN
         LEFT JOIN SystemManager..CustomerProfileMaster App WITH(NOLOCK) ON App.CustomerID = FD.CustomerID 
         LEFT JOIN SystemManager..Contacts Bene WITH(NOLOCK) ON Bene.Code = LC.Benificiary
         LEFT JOIN SystemManager..Contacts BeneByName WITH(NOLOCK) ON LTRIM(RTRIM(BeneByName.Name)) = LTRIM(RTRIM(LC.Benificiary))
-        LEFT JOIN SystemManager..Contacts DrawerBene WITH(NOLOCK) ON DrawerBene.Code = FD.Drawer
         LEFT JOIN SystemManager..BankProfileBranch B WITH(NOLOCK) ON B.BranchID = FD.BranchID
         LEFT JOIN BillPayments BP ON BP.FDAID = FD.FDAID
         LEFT JOIN LatestFCHeld LFH ON LFH.RECID = G.MarginAccount AND LFH.rn = 1
