@@ -4249,13 +4249,7 @@
                   <KeepTogether>true</KeepTogether>
                 </TablixMember>
                 <TablixMember>
-                  <Group Name="Details">
-                    <SortExpressions>
-                      <SortExpression>
-                        <Value>=Fields!ExportBillNo.Value</Value>
-                      </SortExpression>
-                    </SortExpressions>
-                  </Group>
+                  <Group Name="Details" />
                 </TablixMember>
               </TablixMembers>
             </TablixRowHierarchy>
