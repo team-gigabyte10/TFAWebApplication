@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Report xmlns:rd="http://schemas.microsoft.com/SQLServer/reporting/reportdesigner" xmlns:cl="http://schemas.microsoft.com/sqlserver/reporting/2010/01/componentdefinition" xmlns="http://schemas.microsoft.com/sqlserver/reporting/2010/01/reportdefinition">
   <AutoRefresh>0</AutoRefresh>
   <DataSources>
@@ -44,10 +44,10 @@
             <Value>=Parameters!AsOnDate.Value</Value>
           </QueryParameter>
           <QueryParameter Name="@CustomerID">
-            <Value>=IIf(Not String.IsNullOrEmpty(Parameters!Customer.Value), Parameters!Customer.Value, IIf(Not String.IsNullOrEmpty(Parameters!CustomerID.Value), Parameters!CustomerID.Value, Nothing))</Value>
+            <Value>=IIf(String.IsNullOrEmpty(Parameters!Customer.Value), Nothing, Parameters!Customer.Value)</Value>
           </QueryParameter>
           <QueryParameter Name="@BranchID">
-            <Value>=IIf(Not String.IsNullOrEmpty(Parameters!Branch.Value), Parameters!Branch.Value, IIf(Not String.IsNullOrEmpty(Parameters!BranchID.Value), Parameters!BranchID.Value, Nothing))</Value>
+            <Value>=IIf(String.IsNullOrEmpty(Parameters!Branch.Value), Nothing, Parameters!Branch.Value)</Value>
           </QueryParameter>
         </QueryParameters>
         <CommandType>StoredProcedure</CommandType>
@@ -1759,17 +1759,6 @@
       </DefaultValue>
       <Prompt>Customer</Prompt>
     </ReportParameter>
-    <ReportParameter Name="CustomerID">
-      <DataType>String</DataType>
-      <Nullable>true</Nullable>
-      <AllowBlank>true</AllowBlank>
-      <DefaultValue>
-        <Values>
-          <Value xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true" />
-        </Values>
-      </DefaultValue>
-      <Prompt>Customer ID</Prompt>
-    </ReportParameter>
     <ReportParameter Name="Branch">
       <DataType>String</DataType>
       <Nullable>true</Nullable>
@@ -1780,17 +1769,6 @@
         </Values>
       </DefaultValue>
       <Prompt>Branch</Prompt>
-    </ReportParameter>
-    <ReportParameter Name="BranchID">
-      <DataType>String</DataType>
-      <Nullable>true</Nullable>
-      <AllowBlank>true</AllowBlank>
-      <DefaultValue>
-        <Values>
-          <Value xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true" />
-        </Values>
-      </DefaultValue>
-      <Prompt>Branch ID</Prompt>
     </ReportParameter>
   </ReportParameters>
   <rd:ReportUnitType>Inch</rd:ReportUnitType>
