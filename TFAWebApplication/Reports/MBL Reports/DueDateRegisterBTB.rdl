@@ -1491,7 +1491,7 @@
                 <Paragraph>
                   <TextRuns>
                     <TextRun>
-                      <Value>Date : </Value>
+                      <Value>Acceptance Date : </Value>
                       <Style>
                         <FontFamily>Calibri</FontFamily>
                         <FontSize>12pt</FontSize>
@@ -1652,7 +1652,7 @@
           <Value>1/1/2024 12:00:00 AM</Value>
         </Values>
       </DefaultValue>
-      <Prompt>From Date</Prompt>
+      <Prompt>From Acceptance Date</Prompt>
     </ReportParameter>
     <ReportParameter Name="ToDate">
       <DataType>DateTime</DataType>
@@ -1661,7 +1661,7 @@
           <Value>5/5/2025 12:00:00 AM</Value>
         </Values>
       </DefaultValue>
-      <Prompt>To Date</Prompt>
+      <Prompt>To Acceptance Date</Prompt>
     </ReportParameter>
   </ReportParameters>
   <rd:ReportUnitType>Inch</rd:ReportUnitType>

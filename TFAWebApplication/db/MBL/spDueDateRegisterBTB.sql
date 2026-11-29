@@ -1,52 +1,118 @@
 USE [EFA]
 GO
 
-/****** Object:  StoredProcedure [dbo].[spDueDateRegisterBTB]    Script Date: 11/26/2026 1:30:53 PM ******/
+/****** Object:  StoredProcedure [dbo].[spDueDateRegisterBTB]    Script Date: 11/29/2026 ******/
 SET ANSI_NULLS ON
 GO
 
 SET QUOTED_IDENTIFIER ON
 GO
 
-
-CREATE OR ALTER PROC [dbo].[spDueDateRegisterBTB] @FromDate date, @ToDate date
+CREATE OR ALTER PROC [dbo].[spDueDateRegisterBTB] 
+    @FromDate DATE, 
+    @ToDate DATE
 AS
-	-- spDueDateRegisterBTB '2024-08-01','2025-10-01'
+	-- EXEC spDueDateRegisterBTB '2024-01-01', '2026-12-31'
 BEGIN  
-    WITH LC_Aggregated AS (
+    SET NOCOUNT ON;
+
+    -- 1. USD Conversion Rate for FC Balance Calculation (TT CLEAN)
+    DECLARE @USDRATE NUMERIC(18, 4);
+    SELECT @USDRATE = ConvertFactor 
+    FROM [SystemManager]..CurrencyLatestRate WITH(NOLOCK) 
+    WHERE CurrencyCode = 'USD' AND RateFor = 'TT CLEAN';
+
+    IF ISNULL(@USDRATE, 0) = 0
+    BEGIN
+        SELECT @USDRATE = ConvertFactor 
+        FROM [SystemManager]..CurrencyLatestRate WITH(NOLOCK) 
+        WHERE CurrencyCode = 'USD' AND RateFor = 'BC SELLING';
+    END;
+
+    IF ISNULL(@USDRATE, 0) = 0 SET @USDRATE = 120.00;
+
+    -- 2. Aggregate Export LCs / Sales Contracts under GroupLC
+    ;WITH LC_Aggregated AS (
         SELECT 
             GroupSysID,
-            STRING_AGG(ISNULL(lcno, ''), ', ') AS all_lcs
-        FROM masterdoc
+            STRING_AGG(ISNULL(NULLIF(lcno, ''), NULLIF(BBLCSCNumber, '')), ', ') AS all_lcs
+        FROM masterdoc WITH(NOLOCK)
+        WHERE IsDeleted = 0
         GROUP BY GroupSysID
+    ),
+
+    -- 3. Bill Payments to determine BillStatus (Option A)
+    BillPayments AS (
+        SELECT 
+            FDPM.FDAID,
+            SUM(ISNULL(FDPM.PaymentAmount, 0)) AS TotalPaymentAmount
+        FROM ForeignDocumentPaymentMaster FDPM WITH(NOLOCK)
+        WHERE FDPM.IsDeleted = 0
+        GROUP BY FDPM.FDAID
+    ),
+
+    -- 4. Latest FC Held Working Balance per Margin Account
+    LatestFCHeld AS (
+        SELECT 
+            FCHeld.RECID,
+            FCHeld.CURRENCY,
+            FCHeld.WORKING_BALANCE,
+            ROW_NUMBER() OVER (PARTITION BY FCHeld.RECID ORDER BY FCHeld.ImportDate DESC) AS rn
+        FROM [EFA_API_Exchange]..tblLoanListingFCHeldAPIExchange FCHeld WITH(NOLOCK)
     )
-	SELECT DISTINCT
-		B.BranchName,
-		LC.BBLCNo LCNo,
-		FD.ReferenceNo TFNoBILL,
-		App.CustomerName Applicant,
-		Bene.Name Beneficiary,
-		G.GroupRefNo JobNo,
-		ISNULL(LCA.all_lcs, '') ExportLCSalesContractNo,
-		'' CurrentFCHeldBalance,
-		FD.Currency Currency,
-		FD.BillAmount DocumentValue,
-		FD.MATURITY_DATE MaturityDate,
-		FD.AcceptanceIDNo AcceptanceNo,
-		'' BBAcceptanceID,
-		'' BillStatus,
-		'' DocumentIdentifierNo
-	FROM ForeignDocumentAcceptanceMaster FD
-		INNER JOIN BBLCMaster LC ON LC.BBLCID = FD.BBLCID
-		LEFT JOIN GroupLC G ON G.GroupSysID = LC.GroupSysID
-		LEFT JOIN LC_Aggregated LCA ON LCA.GroupSysID = G.GroupSysID
-		LEFT JOIN SystemManager..CustomerProfileMaster App ON App.CustomerID = FD.CustomerID 
-		LEFT JOIN SystemManager..Contacts Bene ON Bene.Code = LC.Benificiary
-		LEFT JOIN SystemManager..CommodityMaster C ON C.CommodityMasterID = LC.Commodity
-		LEFT JOIN SystemManager..BankProfileBranch B ON B.BranchID = FD.BranchID
-		
-	WHERE FD.IsDeleted = 0 AND FD.IsCancelled = 0 AND FD.BillNo IS NOT NULL AND CONVERT(DATE, FD.DocReceiveDate) BETWEEN @FromDate AND @ToDate
+
+    SELECT DISTINCT
+        ISNULL(B.BranchName, '') AS BranchName,
+        ISNULL(LC.BBLCNo, '') AS LCNo,
+        ISNULL(FD.ReferenceNo, '') AS TFNoBILL,
+        ISNULL(App.CustomerName, '') AS Applicant,
+        -- Beneficiary with multi-level lookup (by Code, by Name, by Drawer, fallback to plain text)
+        COALESCE(
+            NULLIF(LTRIM(RTRIM(Bene.Name)), ''), 
+            NULLIF(LTRIM(RTRIM(BeneByName.Name)), ''), 
+            NULLIF(LTRIM(RTRIM(DrawerBene.Name)), ''), 
+            NULLIF(LTRIM(RTRIM(LC.Benificiary)), ''), 
+            NULLIF(LTRIM(RTRIM(FD.Drawer)), ''), 
+            ''
+        ) AS Beneficiary,
+        ISNULL(G.GroupRefNo, '') AS JobNo,
+        ISNULL(LCA.all_lcs, '') AS ExportLCSalesContractNo,
+        -- Current FC Held Balance in USD equivalent (rounded to 2 decimals)
+        CAST(ISNULL(ROUND((LFH.WORKING_BALANCE * ISNULL(cr.ConvertFactor, 1)) / NULLIF(@USDRATE, 0), 2), 0) AS NUMERIC(18, 2)) AS CurrentFCHeldBalance,
+        ISNULL(FD.Currency, '') AS Currency,
+        ISNULL(FD.BillAmount, 0) AS DocumentValue,
+        FD.MATURITY_DATE AS MaturityDate,
+        -- Acceptance Serial / Number
+        COALESCE(NULLIF(LTRIM(RTRIM(FD.AcceptanceIDNo)), ''), NULLIF(LTRIM(RTRIM(FD.ReferenceNo)), ''), '') AS AcceptanceNo,
+        -- BB Acceptance ID / Bangladesh Bank Reference
+        COALESCE(NULLIF(LTRIM(RTRIM(FD.OtherMessageID)), ''), NULLIF(LTRIM(RTRIM(FD.AcceptanceIDNo)), ''), '') AS BBAcceptanceID,
+        -- Bill Status: Option A (Lifecycle based on Payments and Maturity Date)
+        CASE 
+            WHEN FD.IsCancelled = 1 THEN 'Cancelled'
+            WHEN ISNULL(BP.TotalPaymentAmount, 0) >= ISNULL(FD.BillAmount, 0) AND ISNULL(FD.BillAmount, 0) > 0 THEN 'Paid'
+            WHEN ISNULL(BP.TotalPaymentAmount, 0) > 0 AND ISNULL(BP.TotalPaymentAmount, 0) < ISNULL(FD.BillAmount, 0) THEN 'Partially Paid'
+            WHEN FD.MATURITY_DATE IS NOT NULL AND CAST(FD.MATURITY_DATE AS DATE) < CAST(GETDATE() AS DATE) THEN 'Overdue'
+            ELSE 'Accepted'
+        END AS BillStatus,
+        -- Document Identifier No
+        COALESCE(NULLIF(LTRIM(RTRIM(FD.BillNo)), ''), NULLIF(LTRIM(RTRIM(FD.ExternalId)), ''), '') AS DocumentIdentifierNo
+    FROM ForeignDocumentAcceptanceMaster FD WITH(NOLOCK)
+        INNER JOIN BBLCMaster LC WITH(NOLOCK) ON LC.BBLCID = FD.BBLCID
+        LEFT JOIN GroupLC G WITH(NOLOCK) ON G.GroupSysID = LC.GroupSysID
+        LEFT JOIN LC_Aggregated LCA ON LCA.GroupSysID = G.GroupSysID
+        LEFT JOIN SystemManager..CustomerProfileMaster App WITH(NOLOCK) ON App.CustomerID = FD.CustomerID 
+        LEFT JOIN SystemManager..Contacts Bene WITH(NOLOCK) ON Bene.Code = LC.Benificiary
+        LEFT JOIN SystemManager..Contacts BeneByName WITH(NOLOCK) ON LTRIM(RTRIM(BeneByName.Name)) = LTRIM(RTRIM(LC.Benificiary))
+        LEFT JOIN SystemManager..Contacts DrawerBene WITH(NOLOCK) ON DrawerBene.Code = FD.Drawer
+        LEFT JOIN SystemManager..BankProfileBranch B WITH(NOLOCK) ON B.BranchID = FD.BranchID
+        LEFT JOIN BillPayments BP ON BP.FDAID = FD.FDAID
+        LEFT JOIN LatestFCHeld LFH ON LFH.RECID = G.MarginAccount AND LFH.rn = 1
+        LEFT JOIN SystemManager..CurrencyLatestRate cr WITH(NOLOCK) ON cr.CurrencyCode = LFH.CURRENCY AND cr.RateFor = 'TT CLEAN'
+    WHERE FD.IsDeleted = 0 
+      AND FD.IsCancelled = 0 
+      AND FD.BillNo IS NOT NULL 
+      -- Filter strictly based on Acceptance Date (with fallback to BillGenerationDate if AcceptanceDate is NULL)
+      AND CONVERT(DATE, ISNULL(FD.AcceptanceDate, FD.BillGenerationDate)) BETWEEN @FromDate AND @ToDate
+    ORDER BY B.BranchName, MaturityDate, LCNo;
 END
 GO
-
-

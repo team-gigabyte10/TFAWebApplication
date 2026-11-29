@@ -4,15 +4,14 @@ GO
 /****** 
   Script: CustomerWiseBTBLCAcceptedBillsEDFLoanOutstandingMBL_Menu_Fix.sql
   Purpose: 
-    1. Sets up Report Viewer parameters for ReportId = 19010 (CustomerWiseBTBLCAcceptedBillsEDFLoanOutstandingMBL):
-       - AsOnDate: Backend query parameter (FilterOnly = 0, MultiSelect = 0, Mandatory ***)
-       - Customer: Client-side menu filter (FilterOnly = 1, MultiSelect = 1, Optional, mapped to CustomerName)
-       - Branch:   Client-side menu filter (FilterOnly = 1, MultiSelect = 1, Optional, mapped to BranchName)
+    1. Sets up Report Viewer parameters for ReportId = 19010 (CustomerWiseBTBLCAcceptedBillsEDFLoanOutstandingMBL)
+       matching the exact working standard of PCCalculationPBL (ReportId 1100342) and MarginRegister (ReportId 1100339):
+       - AsOnDate:   DateTime, Mandatory (MultiSelect = 0, FilterOnly = 0)
+       - BranchID:   String, Optional (MultiSelect = 1, FilterOnly = 0)
+       - CustomerID: String, Optional (MultiSelect = 1, FilterOnly = 0)
     2. The Stored Procedure (spCustomerWiseBTBLCAcceptedBillsEDFLoanOutstandingMBL) accepts strictly @AsOnDate DATE.
-       Customer and Branch are filtered in-memory by Report Viewer using FilterOnly = 1 and MapField, 
-       exactly like Margin Register (ReportId 1100339) and other reports.
-    3. FilterOnly = 1 ensures Report Viewer NEVER passes @Customer or @Branch to the Stored Procedure,
-       preventing "too many arguments specified" (Msg 8144) and 500 Internal Server Error.
+       Customer and Branch are filtered on DataTable / RDL DataSet using BranchID and CustomerID returned by the SP.
+    3. The RDL DataSet declares BranchID and CustomerID in its <Fields>, allowing Report Viewer to filter without error.
 ******/
 
 DECLARE @ReportId INT = 19010;
@@ -47,29 +46,27 @@ BEGIN
     DELETE FROM ReportSuiteField
     WHERE ReportId = @ReportId;
 
-    -- Step 3: Insert Parameters matching standard Margin Register / client-side filter pattern
-    -- FilterOnly = 0: Sent to the Stored Procedure as query parameter
-    -- FilterOnly = 1: Report Viewer client-side filter only (NOT sent to Stored Procedure)
+    -- Step 3: Insert Parameters matching standard PCCalculation / MarginRegister pattern
     INSERT INTO ReportSuiteField 
         (ReportFieldId, ReportId, ValueField, LabelField, Label, DefaultValue, FieldType, MapField, IsSysParameter, ReferenceSource, Operators, FilterOnly, SeqNo, MultiSelect)
     VALUES 
-        -- 1. AsOnDate: Mandatory Date sent to SP (FilterOnly = 0)
+        -- 1. AsOnDate: Mandatory Date sent to SP (FilterOnly = 0, MultiSelect = 0)
         (@ReportId * 100 + 1, @ReportId, 'AsOnDate', 'AsOnDate', 'As On Date', NULL, 'DateTime', NULL, 0, NULL, NULL, 0, 1, 0),
 
-        -- 2. Customer Name: Optional FilterOnly = 1 (filters in-memory on CustomerName, NEVER sent to SP)
-        (@ReportId * 100 + 2, @ReportId, 'CustomerName', 'CustomerName', 'Customer Name', NULL, 'String', 'CustomerName', 0, 
-         'SELECT DISTINCT CPM.CustomerName FROM SystemManager..CustomerProfileMaster CPM WITH(NOLOCK) WHERE CPM.IsDeleted = 0 AND ISNULL(CPM.CustomerName, '''') <> ''''', 
-         NULL, 1, 2, 1),
+        -- 2. BranchID: Optional Branch lookup (MultiSelect = 1, FilterOnly = 0)
+        (@ReportId * 100 + 2, @ReportId, 'BranchID', 'BranchName', 'Branch Name', NULL, 'String', NULL, 0, 
+         'SELECT DISTINCT BPB.BranchID, BPB.BranchName FROM SystemManager..BankProfileBranch BPB WITH(NOLOCK) WHERE BPB.IsDeleted = 0', 
+         NULL, 0, 2, 1),
 
-        -- 3. Branch Name: Optional FilterOnly = 1 (filters in-memory on BranchName, NEVER sent to SP)
-        (@ReportId * 100 + 3, @ReportId, 'BranchName', 'BranchName', 'Branch Name', NULL, 'String', 'BranchName', 0, 
-         'SELECT DISTINCT BPB.BranchName FROM SystemManager..BankProfileBranch BPB WITH(NOLOCK) WHERE BPB.IsDeleted = 0 AND ISNULL(BPB.BranchName, '''') <> ''''', 
-         NULL, 1, 3, 1);
+        -- 3. CustomerID: Optional Customer lookup (MultiSelect = 1, FilterOnly = 0)
+        (@ReportId * 100 + 3, @ReportId, 'CustomerID', 'CustomerName', 'Customer Name', NULL, 'String', NULL, 0, 
+         'SELECT DISTINCT CPM.CustomerID, CPM.CustomerName FROM SystemManager..CustomerProfileMaster CPM WITH(NOLOCK) WHERE CPM.IsDeleted = 0', 
+         NULL, 0, 3, 1);
 
     PRINT 'Successfully configured ReportSuiteField:';
-    PRINT '  - As On Date: Mandatory backend parameter (FilterOnly = 0)';
-    PRINT '  - Customer Name: Optional client-side filter (FilterOnly = 1, MapField = CustomerName)';
-    PRINT '  - Branch Name:   Optional client-side filter (FilterOnly = 1, MapField = BranchName)';
+    PRINT '  - As On Date: Mandatory parameter (FilterOnly = 0, MultiSelect = 0)';
+    PRINT '  - Branch Name:   Optional filter (ValueField = BranchID, MultiSelect = 1, FilterOnly = 0)';
+    PRINT '  - Customer Name: Optional filter (ValueField = CustomerID, MultiSelect = 1, FilterOnly = 0)';
 
     -- Step 4: Verify ReportSuite configuration
     SELECT 
@@ -91,7 +88,6 @@ BEGIN
         RF.Label,
         RF.FieldType,
         RF.MapField,
-        CASE WHEN RF.FilterOnly = 1 THEN 'Yes (Client-side DataTable filter - NOT sent to SP)' ELSE 'No (Sent to SP)' END AS [FilterOnly],
         CASE WHEN RF.MultiSelect = 0 THEN 'Mandatory (***)' ELSE 'Optional' END AS [Status],
         RF.SeqNo,
         CAST(RF.ReferenceSource AS VARCHAR(500)) AS ReferenceSource
