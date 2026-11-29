@@ -166,7 +166,7 @@ BEGIN
 		ISNULL(PRS.OtherCharges, 0) + ISNULL(PRSOC.OtherCharges, 0) AS OtherCharges,
 		COALESCE(NULLIF(EB.EXP_NO, ''), NULLIF(EB.EXP_TYPE, ''), '') AS EXPNo,
 		COALESCE(issueingBank.Name, OpeningBank.Name, DocumentsReceivingBank.Name, '') AS DraweeBank,
-		COALESCE(nostro.AccountName, nostro.BankName, nostro.AccountNo, '') AS NOSTROBank,
+		COALESCE(nostro.AccountName, nostro.AccountNo, '') AS NOSTROBank,
 		EB.TENOR_DAYS AS Tenor,
 		CONVERT(DATE, COALESCE(ebm.AcceptanceReceivedOnDate, EB.AcceptanceReceivedOnDate)) AS BillAcceptanceDate,
 		CONVERT(DATE, COALESCE(ebm.MaturityDate, EB.MaturityDate)) AS BillMaturityDate,
