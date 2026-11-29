@@ -4,84 +4,67 @@ GO
 /****** 
   Script: CustomerWiseBTBLCAcceptedBillsEDFLoanOutstandingMBL_Menu_Fix.sql
   Purpose: 
-    1. Fixes "No matching records found" in Select Customer & Select Branch popups.
-       - Root cause: ReferenceSource had 'ORDER BY' and ';' which causes SQL Server syntax 
-         error (Msg 1033) when Report Viewer wraps ReferenceSource into an internal subquery.
-       - Fix: Query without ORDER BY, without semicolon, and aliasing CustomerID & Customer.
-    2. Configures FilterOnly = 1 for Customer and Branch (client-side filtering), 
-       so the Stored Procedure only needs @AsOnDate.
-    3. Cleans up any duplicate parameter rows in ReportSuiteField.
+    Fixes HTTP 500 error in ReportPrint.aspx?ReportId=19010 by ensuring:
+    1. Only AsOnDate parameter exists in ReportSuiteField (matching RDL and SP).
+    2. Any old or duplicate parameters (Customer, Branch, CustomerID) are removed.
+    3. Displays the ReportSuite configuration (ReportPath, ReportName, ConName) for verification.
 ******/
 
-DECLARE @ReportName VARCHAR(200) = 'CustomerWiseBTBLCAcceptedBillsEDFLoanOutstandingMBL.rdl';
-DECLARE @ReportId INT;
+DECLARE @ReportId INT = 19010;
 
-SELECT @ReportId = ReportId 
-FROM ReportSuite WITH(NOLOCK) 
-WHERE ReportName LIKE '%' + @ReportName + '%' 
-   OR DisplayName LIKE '%Customer Wise BTB LC, Accepted Bills%';
+-- Fallback check by name if 19010 is not found
+IF NOT EXISTS (SELECT 1 FROM ReportSuite WHERE ReportId = @ReportId)
+BEGIN
+    SELECT @ReportId = ReportId 
+    FROM ReportSuite WITH(NOLOCK) 
+    WHERE ReportName LIKE '%CustomerWiseBTBLCAcceptedBillsEDFLoanOutstandingMBL%'
+       OR DisplayName LIKE '%Customer Wise BTB LC, Accepted Bills%';
+END
 
 IF @ReportId IS NOT NULL
 BEGIN
-    PRINT 'Found ReportId: ' + CAST(@ReportId AS VARCHAR(20));
+    PRINT 'Operating on ReportId: ' + CAST(@ReportId AS VARCHAR(20));
 
-    -- Step 1: Remove any parent field dependencies that might block the lookup
+    -- 1. Remove parent dependencies
     DELETE FROM ReportSuiteParentField 
     WHERE ReportFieldId IN (SELECT ReportFieldId FROM ReportSuiteField WHERE ReportId = @ReportId);
 
-    -- Step 2: Clear all old/duplicate parameter rows for this report
+    -- 2. Clear all parameter fields for this report
     DELETE FROM ReportSuiteField
     WHERE ReportId = @ReportId;
 
-    PRINT 'Cleared all old/duplicate parameter fields for ReportId: ' + CAST(@ReportId AS VARCHAR(20));
-
-    -- Step 3: Insert EXACTLY the 3 clean parameters
-
-    -- 1. AsOnDate: MANDATORY (Passed to Stored Procedure, FilterOnly = 0)
+    -- 3. Insert ONLY AsOnDate parameter (matching SP and RDL exactly)
     INSERT INTO ReportSuiteField 
         (ReportFieldId, ReportId, ValueField, LabelField, Label, DefaultValue, FieldType, MapField, IsSysParameter, ReferenceSource, Operators, FilterOnly, SeqNo, MultiSelect)
     VALUES 
         (@ReportId * 100 + 1, @ReportId, 'AsOnDate', 'AsOnDate', 'As On Date', NULL, 'DateTime', NULL, 0, NULL, '=', 0, 1, 0);
 
-    -- 2. Customer: OPTIONAL (Client-side filter: FilterOnly = 1, MultiSelect = 1)
-    -- NOTE: DO NOT include 'ORDER BY' or ';' in ReferenceSource because Report Viewer wraps it into a subquery!
-    INSERT INTO ReportSuiteField 
-        (ReportFieldId, ReportId, ValueField, LabelField, Label, DefaultValue, FieldType, MapField, IsSysParameter, ReferenceSource, Operators, FilterOnly, SeqNo, MultiSelect)
-    VALUES 
-        (@ReportId * 100 + 2, @ReportId, 'CustomerID', 'CustomerName', 'Customer', NULL, 'String', NULL, 0, 
-         'SELECT DISTINCT CPM.CustomerID, CPM.CustomerName, CPM.CustomerID AS Customer FROM SystemManager..CustomerProfileMaster CPM WITH(NOLOCK) WHERE CPM.IsDeleted = 0', 
-         NULL, 1, 2, 1);
+    PRINT 'Configured ONLY AsOnDate parameter for ReportId: ' + CAST(@ReportId AS VARCHAR(20));
 
-    -- 3. Branch: OPTIONAL (Client-side filter: FilterOnly = 1, MultiSelect = 1)
-    -- NOTE: DO NOT include 'ORDER BY' or ';' in ReferenceSource because Report Viewer wraps it into a subquery!
-    INSERT INTO ReportSuiteField 
-        (ReportFieldId, ReportId, ValueField, LabelField, Label, DefaultValue, FieldType, MapField, IsSysParameter, ReferenceSource, Operators, FilterOnly, SeqNo, MultiSelect)
-    VALUES 
-        (@ReportId * 100 + 3, @ReportId, 'BranchID', 'BranchName', 'Branch', NULL, 'String', NULL, 0, 
-         'SELECT DISTINCT BPB.BranchID, BPB.BranchName, BPB.BranchID AS Branch FROM SystemManager..BankProfileBranch BPB WITH(NOLOCK) WHERE BPB.IsDeleted = 0', 
-         NULL, 1, 3, 1);
-
-    PRINT 'Inserted clean parameters: AsOnDate (Mandatory), Customer (Optional), Branch (Optional).';
-
-    -- Step 4: Display the parameters for verification
+    -- 4. Verify ReportSuite entry
     SELECT 
+        RS.ReportId,
         RS.DisplayName,
+        RS.ReportName,
+        RS.ReportPath,
+        RS.ConName,
+        RS.IsVisible
+    FROM ReportSuite RS WITH(NOLOCK)
+    WHERE RS.ReportId = @ReportId;
+
+    -- 5. Verify ReportSuiteField entry
+    SELECT 
         RF.ReportFieldId,
+        RF.ReportId,
         RF.ValueField,
-        RF.LabelField,
         RF.Label,
         RF.FieldType,
-        CASE WHEN RF.FilterOnly = 1 THEN 'Client Filter (FilterOnly=1)' ELSE 'SP Parameter (FilterOnly=0)' END AS FilterType,
-        CASE WHEN RF.MultiSelect = 0 THEN 'Mandatory (***)' ELSE 'Optional' END AS [Status],
-        RF.SeqNo,
-        CAST(RF.ReferenceSource AS VARCHAR(500)) AS ReferenceSource
-    FROM ReportSuite RS WITH(NOLOCK)
-    INNER JOIN ReportSuiteField RF WITH(NOLOCK) ON RF.ReportId = RS.ReportId
-    WHERE RS.ReportId = @ReportId
-    ORDER BY RF.SeqNo;
+        RF.SeqNo
+    FROM ReportSuiteField RF WITH(NOLOCK)
+    WHERE RF.ReportId = @ReportId;
 END
 ELSE
 BEGIN
-    PRINT 'Report ' + @ReportName + ' was not found in ReportSuite.';
+    PRINT 'Report was not found in ReportSuite.';
 END
 GO

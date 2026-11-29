@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Report xmlns:rd="http://schemas.microsoft.com/SQLServer/reporting/reportdesigner" xmlns:cl="http://schemas.microsoft.com/sqlserver/reporting/2010/01/componentdefinition" xmlns="http://schemas.microsoft.com/sqlserver/reporting/2010/01/reportdefinition">
   <AutoRefresh>0</AutoRefresh>
   <DataSources>
@@ -70,7 +70,7 @@
         </Field>
         <Field Name="LcOutstandingAmount">
           <DataField>LcOutstandingAmount</DataField>
-          <rd:TypeName>System.String</rd:TypeName>
+          <rd:TypeName>System.Decimal</rd:TypeName>
         </Field>
         <Field Name="BillsTfNumber">
           <DataField>BillsTfNumber</DataField>
@@ -102,7 +102,7 @@
         </Field>
         <Field Name="EdfLoanOutstanding">
           <DataField>EdfLoanOutstanding</DataField>
-          <rd:TypeName>System.String</rd:TypeName>
+          <rd:TypeName>System.Decimal</rd:TypeName>
         </Field>
         <Field Name="EdfLoanMaturityDate">
           <DataField>EdfLoanMaturityDate</DataField>
@@ -1607,14 +1607,6 @@
                         <FontSize>12pt</FontSize>
                         <FontWeight>Bold</FontWeight>
                         <Format>dd-MMM-yy</Format>
-                      </Style>
-                    </TextRun>
-                    <TextRun>
-                      <Value>=IIf(String.IsNullOrEmpty(First(Fields!CustomerName.Value, "DataSet1")), "", "    |    Customer: " &amp; First(Fields!CustomerName.Value, "DataSet1")) &amp; IIf(String.IsNullOrEmpty(First(Fields!BranchName.Value, "DataSet1")), "", "    |    Branch: " &amp; First(Fields!BranchName.Value, "DataSet1"))</Value>
-                      <Style>
-                        <FontFamily>Calibri</FontFamily>
-                        <FontSize>12pt</FontSize>
-                        <FontWeight>Bold</FontWeight>
                       </Style>
                     </TextRun>
                   </TextRuns>
