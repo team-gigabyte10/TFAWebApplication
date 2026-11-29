@@ -43,12 +43,6 @@
           <QueryParameter Name="@AsOnDate">
             <Value>=Parameters!AsOnDate.Value</Value>
           </QueryParameter>
-          <QueryParameter Name="@CustomerID">
-            <Value>=IIf(String.IsNullOrEmpty(Parameters!Customer.Value), Nothing, Parameters!Customer.Value)</Value>
-          </QueryParameter>
-          <QueryParameter Name="@BranchID">
-            <Value>=IIf(String.IsNullOrEmpty(Parameters!Branch.Value), Nothing, Parameters!Branch.Value)</Value>
-          </QueryParameter>
         </QueryParameters>
         <CommandType>StoredProcedure</CommandType>
         <CommandText>spCustomerWiseBTBLCAcceptedBillsEDFLoanOutstandingMBL</CommandText>
@@ -1747,28 +1741,6 @@
     <ReportParameter Name="AsOnDate">
       <DataType>DateTime</DataType>
       <Prompt>As On Date</Prompt>
-    </ReportParameter>
-    <ReportParameter Name="Customer">
-      <DataType>String</DataType>
-      <Nullable>true</Nullable>
-      <AllowBlank>true</AllowBlank>
-      <DefaultValue>
-        <Values>
-          <Value xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true" />
-        </Values>
-      </DefaultValue>
-      <Prompt>Customer</Prompt>
-    </ReportParameter>
-    <ReportParameter Name="Branch">
-      <DataType>String</DataType>
-      <Nullable>true</Nullable>
-      <AllowBlank>true</AllowBlank>
-      <DefaultValue>
-        <Values>
-          <Value xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true" />
-        </Values>
-      </DefaultValue>
-      <Prompt>Branch</Prompt>
     </ReportParameter>
   </ReportParameters>
   <rd:ReportUnitType>Inch</rd:ReportUnitType>

@@ -6,10 +6,7 @@ GO
   Purpose: 
     1. Fixes multiple/duplicate parameter rows showing in Report Viewer.
     2. Clears all stale/duplicate rows for this report in ReportSuiteField.
-    3. Re-inserts ONLY 3 clean parameters:
-         - AsOnDate (Mandatory)
-         - Customer (Optional)
-         - Branch   (Optional)
+    3. Leaves ONLY AsOnDate as the single mandatory parameter (matching other MBL register reports).
 ******/
 
 DECLARE @ReportName VARCHAR(200) = 'CustomerWiseBTBLCAcceptedBillsEDFLoanOutstandingMBL.rdl';
@@ -24,49 +21,29 @@ IF @ReportId IS NOT NULL
 BEGIN
     PRINT 'Found ReportId: ' + CAST(@ReportId AS VARCHAR(20));
 
-    -- Step 1: Delete all existing/duplicate parameter fields for this report
+    -- Step 1: Clear ALL old/duplicate parameter fields for this report
     DELETE FROM ReportSuiteField
     WHERE ReportId = @ReportId;
 
     PRINT 'Cleared all old/duplicate parameter fields for ReportId: ' + CAST(@ReportId AS VARCHAR(20));
 
-    -- Step 2: Insert EXACTLY the 3 clean parameter fields
-
-    -- 1. AsOnDate: MANDATORY (MultiSelect = 0, no default)
+    -- Step 2: Insert ONLY AsOnDate as the parameter (matching the Stored Procedure)
     INSERT INTO ReportSuiteField 
         (ReportFieldId, ReportId, ValueField, LabelField, Label, DefaultValue, FieldType, MapField, IsSysParameter, ReferenceSource, Operators, FilterOnly, SeqNo, MultiSelect)
     VALUES 
         (@ReportId * 100 + 1, @ReportId, 'AsOnDate', 'AsOnDate', 'As On Date', NULL, 'DateTime', NULL, 0, NULL, '=', 0, 1, 0);
 
-    -- 2. Customer: OPTIONAL (MultiSelect = 1, fast query with NOLOCK)
-    INSERT INTO ReportSuiteField 
-        (ReportFieldId, ReportId, ValueField, LabelField, Label, DefaultValue, FieldType, MapField, IsSysParameter, ReferenceSource, Operators, FilterOnly, SeqNo, MultiSelect)
-    VALUES 
-        (@ReportId * 100 + 2, @ReportId, 'Customer', 'CustomerName', 'Customer', NULL, 'String', NULL, 0, 
-         'SELECT DISTINCT CPM.CustomerID, CPM.CustomerName FROM SystemManager..CustomerProfileMaster CPM WITH(NOLOCK) WHERE CPM.IsDeleted = 0 ORDER BY CPM.CustomerName', 
-         '=', 0, 2, 1);
+    PRINT 'Configured ONLY AsOnDate parameter.';
 
-    -- 3. Branch: OPTIONAL (MultiSelect = 1, fast query with NOLOCK)
-    INSERT INTO ReportSuiteField 
-        (ReportFieldId, ReportId, ValueField, LabelField, Label, DefaultValue, FieldType, MapField, IsSysParameter, ReferenceSource, Operators, FilterOnly, SeqNo, MultiSelect)
-    VALUES 
-        (@ReportId * 100 + 3, @ReportId, 'Branch', 'BranchName', 'Branch', NULL, 'String', NULL, 0, 
-         'SELECT DISTINCT BPB.BranchID, BPB.BranchName FROM SystemManager..BankProfileBranch BPB WITH(NOLOCK) WHERE BPB.IsDeleted = 0 ORDER BY BPB.BranchName', 
-         '=', 0, 3, 1);
-
-    PRINT 'Inserted exactly 3 parameters: AsOnDate (Mandatory), Customer (Optional), Branch (Optional).';
-
-    -- Step 3: Display the clean parameters for verification
+    -- Step 3: Display the clean parameter for verification
     SELECT 
-        RS.ReportId,
         RS.DisplayName,
         RF.ReportFieldId,
         RF.ValueField,
         RF.Label,
         RF.FieldType,
         CASE WHEN RF.MultiSelect = 0 THEN 'Mandatory (***)' ELSE 'Optional' END AS [Status],
-        RF.SeqNo,
-        CAST(RF.ReferenceSource AS VARCHAR(500)) AS ReferenceSource
+        RF.SeqNo
     FROM ReportSuite RS WITH(NOLOCK)
     INNER JOIN ReportSuiteField RF WITH(NOLOCK) ON RF.ReportId = RS.ReportId
     WHERE RS.ReportId = @ReportId
