@@ -9,16 +9,10 @@ SET QUOTED_IDENTIFIER ON
 GO
 
 CREATE OR ALTER PROCEDURE [dbo].[spCustomerWiseBTBLCAcceptedBillsEDFLoanOutstandingMBL]
-    @AsOnDate DATE,
-    @BranchID VARCHAR(MAX) = NULL,
-    @CustomerID VARCHAR(MAX) = NULL
+    @AsOnDate DATE
 AS
 BEGIN
     SET NOCOUNT ON;
-
-    -- Normalize optional parameters
-    IF @BranchID = '' OR @BranchID = 'All' SET @BranchID = NULL;
-    IF @CustomerID = '' OR @CustomerID = 'All' SET @CustomerID = NULL;
 
     --------------------------------------------------------------------------------------
     -- 1. Base BBLC Records within @AsOnDate
@@ -41,8 +35,6 @@ BEGIN
         WHERE B.IsDeleted = 0 
           AND B.IsCancelled = 0 
           AND CAST(B.IssueDate AS DATE) <= @AsOnDate
-          AND (@BranchID IS NULL OR CHARINDEX(',' + G.BankBranchID + ',', ',' + @BranchID + ',') > 0)
-          AND (@CustomerID IS NULL OR CHARINDEX(',' + G.CustomerID + ',', ',' + @CustomerID + ',') > 0)
     ),
 
     --------------------------------------------------------------------------------------
