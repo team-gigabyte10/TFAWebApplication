@@ -34,18 +34,18 @@ BEGIN
 			c.BBLCOrImportLCID,
 			c.BranchID AS CPCBranchID,
 			c.CustomerID AS CPCCustomerID,
+			c.BILL_FORWARDING_DATE AS CPCBillForwardingDate,
 			FDA.FDAID,
 			FDA.BBLCID,
 			FDA.DocReceiveDate,
 			FDA.Currency AS FDACurrency,
 			FDA.BillAmount AS FDABillAmount,
 			FDA.ScrutinyReceivedDate,
-			FDA.BillForwardingDate,
+			FDA.BillGenerationDate,
 			FDA.AcceptanceReleaseDate,
 			FDA.AcceptanceDate,
 			FDA.AcceptanceIDNoGenerationDate,
 			FDA.MATURITY_DATE,
-			FDA.Final_MATURITY_DATE,
 			FDA.BranchID AS FDABranchID,
 			FDA.CustomerID AS FDACustomerID,
 			FDA.PresentorBank,
@@ -89,18 +89,18 @@ BEGIN
 			NULL AS BBLCOrImportLCID,
 			NULL AS CPCBranchID,
 			NULL AS CPCCustomerID,
+			NULL AS CPCBillForwardingDate,
 			f.FDAID,
 			f.BBLCID,
 			f.DocReceiveDate,
 			f.Currency AS FDACurrency,
 			f.BillAmount AS FDABillAmount,
 			f.ScrutinyReceivedDate,
-			f.BillForwardingDate,
+			f.BillGenerationDate,
 			f.AcceptanceReleaseDate,
 			f.AcceptanceDate,
 			f.AcceptanceIDNoGenerationDate,
 			f.MATURITY_DATE,
-			f.Final_MATURITY_DATE,
 			f.BranchID AS FDABranchID,
 			f.CustomerID AS FDACustomerID,
 			f.PresentorBank,
@@ -144,23 +144,24 @@ BEGIN
 		COALESCE(NULLIF(U.AssignedTo_Raw, ''), NULLIF(U.FDAAddedBy, ''), '') AS AssignedTo,
 		CONVERT(DATE, COALESCE(U.AssignedOn_Raw, U.FDADateAdded, U.ReceiveDate_Raw)) AS AssignedOn,
 		ISNULL(SGM.SGRefNo, '') AS ShippingGuaranteeNo,
-		CONVERT(DATE, COALESCE(U.ScrutinyReceivedDate, U.BillForwardingDate, U.AcceptanceReleaseDate)) AS AssessmentCopyGivenOn,
+		CONVERT(DATE, COALESCE(U.ScrutinyReceivedDate, U.CPCBillForwardingDate, U.BillGenerationDate, U.AcceptanceReleaseDate)) AS AssessmentCopyGivenOn,
 		CONVERT(DATE, COALESCE(U.AcceptanceDate, U.AcceptanceReleaseDate, U.AcceptanceIDNoGenerationDate)) AS AcceptDate,
 		ISNULL(U.FDABillAmount, 0) AS AcceptedValue,
-		CONVERT(DATE, COALESCE(U.MATURITY_DATE, U.Final_MATURITY_DATE)) AS MaturityDate
+		CONVERT(DATE, U.MATURITY_DATE) AS MaturityDate
 	FROM UnifiedDocs U
 		OUTER APPLY (
 			SELECT TOP 1
 				s.SGRefNo
 			FROM ShippingGuaranteeMaster s WITH(NOLOCK)
-			WHERE s.IsDeleted = 0
+			WHERE s.IsDeleted = 0 AND s.IsCancelled = 0
 			  AND (
 				   (U.FDAID IS NOT NULL AND EXISTS (
 						SELECT 1 FROM ForeignDocumentShippingGuaranteeMap m WITH(NOLOCK) 
-						WHERE m.FDAID = U.FDAID AND m.SGMID = s.SGMID
+						WHERE m.FDAID = U.FDAID AND m.SGMID = s.SGMID AND m.IsDeleted = 0
 				   ))
-				   OR (s.LCSystemID = COALESCE(U.BBLCID, U.BBLCOrImportLCID) AND COALESCE(U.BBLCID, U.BBLCOrImportLCID) IS NOT NULL AND COALESCE(U.BBLCID, U.BBLCOrImportLCID) <> '')
-				   OR (s.LCNumber = U.LCNo_Raw AND U.LCNo_Raw IS NOT NULL AND U.LCNo_Raw <> '')
+				   OR (s.ImportOrBBLCID = COALESCE(U.BBLCID, U.BBLCOrImportLCID) 
+				       AND COALESCE(U.BBLCID, U.BBLCOrImportLCID) IS NOT NULL 
+				       AND COALESCE(U.BBLCID, U.BBLCOrImportLCID) <> '')
 			  )
 			ORDER BY s.DateAdded DESC
 		) SGM
