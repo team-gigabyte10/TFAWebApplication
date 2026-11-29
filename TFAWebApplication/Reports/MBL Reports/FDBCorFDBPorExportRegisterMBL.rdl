@@ -101,7 +101,7 @@
         </Field>
         <Field Name="AmountTk">
           <DataField>AmountTk</DataField>
-          <rd:TypeName>System.String</rd:TypeName>
+          <rd:TypeName>System.Decimal</rd:TypeName>
         </Field>
         <Field Name="PurchaseCollection">
           <DataField>PurchaseCollection</DataField>
@@ -109,7 +109,7 @@
         </Field>
         <Field Name="FCNegoAmount">
           <DataField>FCNegoAmount</DataField>
-          <rd:TypeName>System.String</rd:TypeName>
+          <rd:TypeName>System.Decimal</rd:TypeName>
         </Field>
         <Field Name="LoanACNo">
           <DataField>LoanACNo</DataField>
@@ -117,19 +117,19 @@
         </Field>
         <Field Name="NegoDate">
           <DataField>NegoDate</DataField>
-          <rd:TypeName>System.String</rd:TypeName>
+          <rd:TypeName>System.DateTime</rd:TypeName>
         </Field>
         <Field Name="LoanExpiryDate">
           <DataField>LoanExpiryDate</DataField>
-          <rd:TypeName>System.String</rd:TypeName>
+          <rd:TypeName>System.DateTime</rd:TypeName>
         </Field>
         <Field Name="LACAmount">
           <DataField>LACAmount</DataField>
-          <rd:TypeName>System.String</rd:TypeName>
+          <rd:TypeName>System.Decimal</rd:TypeName>
         </Field>
         <Field Name="PCAdjust">
           <DataField>PCAdjust</DataField>
-          <rd:TypeName>System.String</rd:TypeName>
+          <rd:TypeName>System.Decimal</rd:TypeName>
         </Field>
         <Field Name="PCNumber">
           <DataField>PCNumber</DataField>
@@ -137,47 +137,47 @@
         </Field>
         <Field Name="FCBuildUp">
           <DataField>FCBuildUp</DataField>
-          <rd:TypeName>System.String</rd:TypeName>
+          <rd:TypeName>System.Decimal</rd:TypeName>
         </Field>
         <Field Name="OtherLoanSettlementExceptPC">
           <DataField>OtherLoanSettlementExceptPC</DataField>
-          <rd:TypeName>System.String</rd:TypeName>
+          <rd:TypeName>System.Decimal</rd:TypeName>
         </Field>
         <Field Name="ERM">
           <DataField>ERM</DataField>
-          <rd:TypeName>System.String</rd:TypeName>
+          <rd:TypeName>System.Decimal</rd:TypeName>
         </Field>
         <Field Name="AmtPaidtoPartyAC">
           <DataField>AmtPaidtoPartyAC</DataField>
-          <rd:TypeName>System.String</rd:TypeName>
+          <rd:TypeName>System.Decimal</rd:TypeName>
         </Field>
         <Field Name="TaxDeducted">
           <DataField>TaxDeducted</DataField>
-          <rd:TypeName>System.String</rd:TypeName>
+          <rd:TypeName>System.Decimal</rd:TypeName>
         </Field>
         <Field Name="CFRMGAmount">
           <DataField>CFRMGAmount</DataField>
-          <rd:TypeName>System.String</rd:TypeName>
+          <rd:TypeName>System.Decimal</rd:TypeName>
         </Field>
         <Field Name="CollectionCommission">
           <DataField>CollectionCommission</DataField>
-          <rd:TypeName>System.String</rd:TypeName>
+          <rd:TypeName>System.Decimal</rd:TypeName>
         </Field>
         <Field Name="CourierCharge">
           <DataField>CourierCharge</DataField>
-          <rd:TypeName>System.String</rd:TypeName>
+          <rd:TypeName>System.Decimal</rd:TypeName>
         </Field>
         <Field Name="InspectionFee">
           <DataField>InspectionFee</DataField>
-          <rd:TypeName>System.String</rd:TypeName>
+          <rd:TypeName>System.Decimal</rd:TypeName>
         </Field>
         <Field Name="EXPCharges">
           <DataField>EXPCharges</DataField>
-          <rd:TypeName>System.String</rd:TypeName>
+          <rd:TypeName>System.Decimal</rd:TypeName>
         </Field>
         <Field Name="OtherCharges">
           <DataField>OtherCharges</DataField>
-          <rd:TypeName>System.String</rd:TypeName>
+          <rd:TypeName>System.Decimal</rd:TypeName>
         </Field>
         <Field Name="EXPNo">
           <DataField>EXPNo</DataField>
@@ -197,23 +197,23 @@
         </Field>
         <Field Name="BillAcceptanceDate">
           <DataField>BillAcceptanceDate</DataField>
-          <rd:TypeName>System.String</rd:TypeName>
+          <rd:TypeName>System.DateTime</rd:TypeName>
         </Field>
         <Field Name="BillMaturityDate">
           <DataField>BillMaturityDate</DataField>
-          <rd:TypeName>System.String</rd:TypeName>
+          <rd:TypeName>System.DateTime</rd:TypeName>
         </Field>
         <Field Name="AmountRealized">
           <DataField>AmountRealized</DataField>
-          <rd:TypeName>System.String</rd:TypeName>
+          <rd:TypeName>System.Decimal</rd:TypeName>
         </Field>
         <Field Name="DateofRealization">
           <DataField>DateofRealization</DataField>
-          <rd:TypeName>System.String</rd:TypeName>
+          <rd:TypeName>System.DateTime</rd:TypeName>
         </Field>
         <Field Name="FCHELD">
           <DataField>FCHELD</DataField>
-          <rd:TypeName>System.String</rd:TypeName>
+          <rd:TypeName>System.Decimal</rd:TypeName>
         </Field>
         <Field Name="FCHeldACNo">
           <DataField>FCHeldACNo</DataField>
@@ -221,27 +221,27 @@
         </Field>
         <Field Name="AmountCreditedtoERQAC">
           <DataField>AmountCreditedtoERQAC</DataField>
-          <rd:TypeName>System.String</rd:TypeName>
+          <rd:TypeName>System.Decimal</rd:TypeName>
         </Field>
         <Field Name="ExcessERQ">
           <DataField>ExcessERQ</DataField>
-          <rd:TypeName>System.String</rd:TypeName>
+          <rd:TypeName>System.Decimal</rd:TypeName>
         </Field>
         <Field Name="DateofReportingtoBB">
           <DataField>DateofReportingtoBB</DataField>
-          <rd:TypeName>System.String</rd:TypeName>
+          <rd:TypeName>System.DateTime</rd:TypeName>
         </Field>
         <Field Name="DateofPRCIssued">
           <DataField>DateofPRCIssued</DataField>
-          <rd:TypeName>System.String</rd:TypeName>
+          <rd:TypeName>System.DateTime</rd:TypeName>
         </Field>
         <Field Name="FDBPAdjustedDate">
           <DataField>FDBPAdjustedDate</DataField>
-          <rd:TypeName>System.String</rd:TypeName>
+          <rd:TypeName>System.DateTime</rd:TypeName>
         </Field>
         <Field Name="AginginDays">
           <DataField>AginginDays</DataField>
-          <rd:TypeName>System.String</rd:TypeName>
+          <rd:TypeName>System.Int32</rd:TypeName>
         </Field>
         <Field Name="ExportLCNo">
           <DataField>ExportLCNo</DataField>
