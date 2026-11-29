@@ -16,21 +16,24 @@ BEGIN
 	SET NOCOUNT ON;
 
 	;WITH UnifiedDocs AS (
-		-- 1. All records from CPCPlusUploadChild (with any matched FDA)
+		-- 1. All records from CPCPlusUploadChild (with joined MissMatch details and matched FDA)
 		SELECT
 			c.CPCPUCID AS SourceID,
 			'CPC' AS SourceType,
 			c.INWARD_SERIAL_NO AS InwardNo_Raw,
 			c.DOC_ARRIVAL_DATE AS ReceiveDate_Raw,
-			c.LCNO AS LCNo_Raw,
-			c.BRANCH_NAME AS BranchName_Raw,
-			c.CUSTOMER_NAME AS CustomerName_Raw,
+			COALESCE(m.LCNO, '') AS LCNo_Raw,
+			COALESCE(m.BRANCH_NAME, '') AS BranchName_Raw,
+			COALESCE(m.CUSTOMER_NAME, '') AS CustomerName_Raw,
 			c.PRESENTING_BANK_NAME AS DocReceivedFrom_Raw,
 			c.PRESENTING_BANK_REF_NO AS BankRefNo_Raw,
-			c.CURRENCY AS Currency_Raw,
+			COALESCE(m.CURRENCY, '') AS Currency_Raw,
 			c.BILL_AMOUNT AS BillAmount_Raw,
 			c.INPUT_BY AS AssignedTo_Raw,
 			c.DateAdded AS AssignedOn_Raw,
+			c.BBLCOrImportLCID,
+			c.BranchID AS CPCBranchID,
+			c.CustomerID AS CPCCustomerID,
 			FDA.FDAID,
 			FDA.BBLCID,
 			FDA.DocReceiveDate,
@@ -43,14 +46,15 @@ BEGIN
 			FDA.AcceptanceIDNoGenerationDate,
 			FDA.MATURITY_DATE,
 			FDA.Final_MATURITY_DATE,
-			FDA.BranchID,
-			FDA.CustomerID,
+			FDA.BranchID AS FDABranchID,
+			FDA.CustomerID AS FDACustomerID,
 			FDA.PresentorBank,
 			FDA.NEGOTIATING_BANK,
 			FDA.AddedBy AS FDAAddedBy,
 			FDA.DateAdded AS FDADateAdded,
 			FDA.IsImportLC
 		FROM CPCPlusUploadChild c WITH(NOLOCK)
+		LEFT JOIN CPCPlusUploadMissMatch m WITH(NOLOCK) ON m.CPCPUMMID = c.CPCPUMMID
 		OUTER APPLY (
 			SELECT TOP 1 f.*
 			FROM ForeignDocumentAcceptanceMaster f WITH(NOLOCK)
@@ -59,7 +63,8 @@ BEGIN
 				   OR f.CPCPlusSerialNo = c.SERIALNO 
 				   OR f.CPCPlusSerialNo = c.INWARD_SERIAL_NO
 				   OR (f.ReferenceNo = c.PRESENTING_BANK_REF_NO AND c.PRESENTING_BANK_REF_NO IS NOT NULL AND c.PRESENTING_BANK_REF_NO <> '')
-				   OR (f.BillNo = c.BILL_SERIAL_OF_THIS_LC AND c.BILL_SERIAL_OF_THIS_LC IS NOT NULL AND c.BILL_SERIAL_OF_THIS_LC <> ''))
+				   OR (f.BillNo = c.BILL_SERIAL_OF_THIS_LC AND c.BILL_SERIAL_OF_THIS_LC IS NOT NULL AND c.BILL_SERIAL_OF_THIS_LC <> '')
+				   OR (f.BBLCID = c.BBLCOrImportLCID AND c.BBLCOrImportLCID IS NOT NULL AND c.BBLCOrImportLCID <> ''))
 			ORDER BY f.DateAdded DESC
 		) FDA
 		WHERE c.IsDeleted = 0
@@ -81,6 +86,9 @@ BEGIN
 			f.BillAmount AS BillAmount_Raw,
 			COALESCE(NULLIF(IDN.AddedBy, ''), NULLIF(f.AddedBy, ''), '') AS AssignedTo_Raw,
 			COALESCE(IDN.DateAdded, f.DateAdded) AS AssignedOn_Raw,
+			NULL AS BBLCOrImportLCID,
+			NULL AS CPCBranchID,
+			NULL AS CPCCustomerID,
 			f.FDAID,
 			f.BBLCID,
 			f.DocReceiveDate,
@@ -93,8 +101,8 @@ BEGIN
 			f.AcceptanceIDNoGenerationDate,
 			f.MATURITY_DATE,
 			f.Final_MATURITY_DATE,
-			f.BranchID,
-			f.CustomerID,
+			f.BranchID AS FDABranchID,
+			f.CustomerID AS FDACustomerID,
 			f.PresentorBank,
 			f.NEGOTIATING_BANK,
 			f.AddedBy AS FDAAddedBy,
@@ -118,7 +126,8 @@ BEGIN
 					 OR c.SERIALNO = f.CPCPlusSerialNo 
 					 OR c.INWARD_SERIAL_NO = f.CPCPlusSerialNo
 					 OR (c.PRESENTING_BANK_REF_NO = f.ReferenceNo AND f.ReferenceNo IS NOT NULL AND f.ReferenceNo <> '')
-					 OR (c.BILL_SERIAL_OF_THIS_LC = f.BillNo AND f.BillNo IS NOT NULL AND f.BillNo <> ''))
+					 OR (c.BILL_SERIAL_OF_THIS_LC = f.BillNo AND f.BillNo IS NOT NULL AND f.BillNo <> '')
+					 OR (c.BBLCOrImportLCID = f.BBLCID AND f.BBLCID IS NOT NULL AND f.BBLCID <> ''))
 		  )
 	)
 	SELECT
@@ -150,7 +159,7 @@ BEGIN
 						SELECT 1 FROM ForeignDocumentShippingGuaranteeMap m WITH(NOLOCK) 
 						WHERE m.FDAID = U.FDAID AND m.SGMID = s.SGMID
 				   ))
-				   OR (s.LCSystemID = U.BBLCID AND U.BBLCID IS NOT NULL AND U.BBLCID <> '')
+				   OR (s.LCSystemID = COALESCE(U.BBLCID, U.BBLCOrImportLCID) AND COALESCE(U.BBLCID, U.BBLCOrImportLCID) IS NOT NULL AND COALESCE(U.BBLCID, U.BBLCOrImportLCID) <> '')
 				   OR (s.LCNumber = U.LCNo_Raw AND U.LCNo_Raw IS NOT NULL AND U.LCNo_Raw <> '')
 			  )
 			ORDER BY s.DateAdded DESC
@@ -184,9 +193,9 @@ BEGIN
 				i.CustomerID
 			FROM ImportLCMaster i WITH(NOLOCK)
 			WHERE i.IsDeleted = 0
-		) LC ON (LC.BBLCID = U.BBLCID OR (LC.BBLCNo = U.LCNo_Raw AND U.LCNo_Raw IS NOT NULL AND U.LCNo_Raw <> ''))
-		LEFT JOIN SystemManager..CustomerProfileMaster CP WITH(NOLOCK) ON CP.CustomerID = COALESCE(U.CustomerID, LC.CustomerID)
-		LEFT JOIN SystemManager..BankProfileBranch BP WITH(NOLOCK) ON BP.BranchID = COALESCE(U.BranchID, LC.BankBranchID)
+		) LC ON (LC.BBLCID = COALESCE(U.BBLCID, U.BBLCOrImportLCID) OR (LC.BBLCNo = U.LCNo_Raw AND U.LCNo_Raw IS NOT NULL AND U.LCNo_Raw <> ''))
+		LEFT JOIN SystemManager..CustomerProfileMaster CP WITH(NOLOCK) ON CP.CustomerID = COALESCE(U.FDACustomerID, U.CPCCustomerID, LC.CustomerID)
+		LEFT JOIN SystemManager..BankProfileBranch BP WITH(NOLOCK) ON BP.BranchID = COALESCE(U.FDABranchID, U.CPCBranchID, LC.BankBranchID)
 		LEFT JOIN SystemManager..Contacts Bene WITH(NOLOCK) ON Bene.Code = LC.Benificiary
 	WHERE CONVERT(DATE, COALESCE(U.ReceiveDate_Raw, U.DocReceiveDate, U.AssignedOn_Raw)) BETWEEN @FromDate AND @ToDate
 	ORDER BY ReceiveDate DESC, InwardNo ASC, LCNo ASC
