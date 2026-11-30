@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Report xmlns:rd="http://schemas.microsoft.com/SQLServer/reporting/reportdesigner" xmlns:cl="http://schemas.microsoft.com/sqlserver/reporting/2010/01/componentdefinition" xmlns="http://schemas.microsoft.com/sqlserver/reporting/2010/01/reportdefinition">
   <AutoRefresh>0</AutoRefresh>
   <DataSources>
@@ -100,15 +100,6 @@
           <rd:TypeName>System.String</rd:TypeName>
         </Field>
       </Fields>
-      <Filters>
-        <Filter>
-          <FilterExpression>=IIF(Parameters!BranchID.Value Is Nothing OrElse Parameters!BranchID.Value = "", 1, IIF(Fields!BranchID.Value = Parameters!BranchID.Value OrElse Fields!BankBranchID.Value = Parameters!BranchID.Value OrElse Fields!BranchName.Value = Parameters!BranchID.Value, 1, 0))</FilterExpression>
-          <Operator>Equal</Operator>
-          <FilterValues>
-            <FilterValue>=1</FilterValue>
-          </FilterValues>
-        </Filter>
-      </Filters>
     </DataSet>
   </DataSets>
   <ReportSections>
@@ -739,15 +730,6 @@
               </TablixMembers>
             </TablixRowHierarchy>
             <DataSetName>DataSet1</DataSetName>
-            <Filters>
-              <Filter>
-                <FilterExpression>=IIF(Parameters!BranchID.Value Is Nothing OrElse Parameters!BranchID.Value = "", 1, IIF(Fields!BranchID.Value = Parameters!BranchID.Value OrElse Fields!BankBranchID.Value = Parameters!BranchID.Value OrElse Fields!BranchName.Value = Parameters!BranchID.Value, 1, 0))</FilterExpression>
-                <Operator>Equal</Operator>
-                <FilterValues>
-                  <FilterValue>=1</FilterValue>
-                </FilterValues>
-              </Filter>
-            </Filters>
             <Top>0.00917in</Top>
             <Left>0.06389in</Left>
             <Height>0.75in</Height>
@@ -1004,15 +986,7 @@
     </ReportParameter>
     <ReportParameter Name="CustomerID">
       <DataType>String</DataType>
-      <Nullable>true</Nullable>
-      <AllowBlank>true</AllowBlank>
       <Prompt>Customer ID</Prompt>
-    </ReportParameter>
-    <ReportParameter Name="BranchID">
-      <DataType>String</DataType>
-      <Nullable>true</Nullable>
-      <AllowBlank>true</AllowBlank>
-      <Prompt>Branch ID</Prompt>
     </ReportParameter>
   </ReportParameters>
   <rd:ReportUnitType>Inch</rd:ReportUnitType>

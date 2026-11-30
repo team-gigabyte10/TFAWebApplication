@@ -8,11 +8,10 @@ GO
     (Export Order or Customer wise FC Held Balance / PresentFCBalanceofCustomerPBL.rdl).
     
     1. To Date: Mandatory DateTime parameter (@ToDate)
-    2. Branch Name: Optional Branch parameter (@BranchID)
-    3. Customer Name: Optional Customer parameter (@CustomerID)
+    2. Customer Name: Customer parameter (@CustomerID)
     
-    Removes ORDER BY from ReferenceSource to prevent SQL Server Msg 1033 when
-    wrapped into internal subqueries by the ASP.NET ReportViewer.
+    Removes the Branch parameter so only To Date and Customer Name are prompted,
+    matching the RDL file and SP parameters exactly.
 ******/
 
 DECLARE @ReportId INT = 19023;
@@ -37,22 +36,17 @@ BEGIN
     DELETE FROM ReportSuiteField
     WHERE ReportId = @ReportId;
 
-    -- Re-insert clean parameters
+    -- Re-insert clean parameters (strictly ToDate and CustomerID)
     INSERT INTO ReportSuiteField 
         (ReportFieldId, ReportId, ValueField, LabelField, Label, DefaultValue, FieldType, MapField, IsSysParameter, ReferenceSource, Operators, FilterOnly, SeqNo, MultiSelect)
     VALUES 
         -- 1. ToDate (Mandatory)
         (@ReportId * 10 + 1, @ReportId, 'ToDate', 'ToDate', 'To Date', NULL, 'DateTime', NULL, 0, NULL, NULL, 0, 1, 0),
 
-        -- 2. BranchID (Optional filter, clean ReferenceSource without ORDER BY)
-        (@ReportId * 10 + 2, @ReportId, 'BranchID', 'BranchName', 'Branch Name', NULL, 'String', NULL, 0, 
-         'SELECT DISTINCT BPB.BranchID, BPB.BranchName FROM [SystemManager]..[BankProfileBranch] BPB WITH(NOLOCK) WHERE BPB.IsDeleted = 0', 
-         NULL, 0, 2, 1),
-
-        -- 3. CustomerID (Customer filter, clean ReferenceSource without ORDER BY)
-        (@ReportId * 10 + 3, @ReportId, 'CustomerID', 'CustomerName', 'Customer Name', NULL, 'String', NULL, 0, 
+        -- 2. CustomerID (Customer filter)
+        (@ReportId * 10 + 2, @ReportId, 'CustomerID', 'CustomerName', 'Customer Name', NULL, 'String', NULL, 0, 
          'SELECT DISTINCT CPM.CustomerName + '' - '' + CPM.CIF AS CustomerName, CPM.CustomerID FROM SystemManager..CustomerProfileMaster CPM WITH(NOLOCK) WHERE CPM.IsDeleted = 0', 
-         NULL, 0, 3, 0);
+         NULL, 0, 2, 0);
 
     PRINT 'Configured parameters for ReportId: ' + CAST(@ReportId AS VARCHAR(20));
 
