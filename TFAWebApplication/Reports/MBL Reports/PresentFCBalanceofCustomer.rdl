@@ -59,6 +59,10 @@
           <DataField>GroupRefNo</DataField>
           <rd:TypeName>System.String</rd:TypeName>
         </Field>
+        <Field Name="CustomerID">
+          <DataField>CustomerID</DataField>
+          <rd:TypeName>System.String</rd:TypeName>
+        </Field>
         <Field Name="LCNumbers">
           <DataField>LCNumbers</DataField>
           <rd:TypeName>System.String</rd:TypeName>
@@ -86,6 +90,10 @@
         <Field Name="FCBalanceBDTinCr">
           <DataField>FCBalanceBDTinCr</DataField>
           <rd:TypeName>System.Decimal</rd:TypeName>
+        </Field>
+        <Field Name="MarginAccount">
+          <DataField>MarginAccount</DataField>
+          <rd:TypeName>System.String</rd:TypeName>
         </Field>
       </Fields>
     </DataSet>
