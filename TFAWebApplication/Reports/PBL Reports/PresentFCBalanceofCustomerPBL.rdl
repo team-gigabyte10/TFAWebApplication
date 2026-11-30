@@ -46,6 +46,9 @@
           <QueryParameter Name="@CustomerID">
             <Value>=Parameters!CustomerID.Value</Value>
           </QueryParameter>
+          <QueryParameter Name="@BranchID">
+            <Value>=Parameters!BranchID.Value</Value>
+          </QueryParameter>
         </QueryParameters>
         <CommandType>StoredProcedure</CommandType>
         <CommandText>spPresentFCBalanceofCustomerPBL</CommandText>
@@ -69,6 +72,10 @@
         </Field>
         <Field Name="BankBranchID">
           <DataField>BankBranchID</DataField>
+          <rd:TypeName>System.String</rd:TypeName>
+        </Field>
+        <Field Name="BranchID">
+          <DataField>BranchID</DataField>
           <rd:TypeName>System.String</rd:TypeName>
         </Field>
         <Field Name="FCAccountNo">
@@ -982,7 +989,15 @@
     </ReportParameter>
     <ReportParameter Name="CustomerID">
       <DataType>String</DataType>
+      <Nullable>true</Nullable>
+      <AllowBlank>true</AllowBlank>
       <Prompt>Customer ID</Prompt>
+    </ReportParameter>
+    <ReportParameter Name="BranchID">
+      <DataType>String</DataType>
+      <Nullable>true</Nullable>
+      <AllowBlank>true</AllowBlank>
+      <Prompt>Branch ID</Prompt>
     </ReportParameter>
   </ReportParameters>
   <rd:ReportUnitType>Inch</rd:ReportUnitType>
