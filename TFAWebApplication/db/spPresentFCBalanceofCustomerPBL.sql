@@ -10,16 +10,13 @@ GO
 
 CREATE OR ALTER PROC [dbo].[spPresentFCBalanceofCustomerPBL]  
     @ToDate DATETIME,
-    @CustomerID VARCHAR(50) = NULL,
-    @BranchID VARCHAR(50) = NULL
+    @CustomerID VARCHAR(50)
 AS
 	-- EXEC spPresentFCBalanceofCustomerPBL '2026-07-16', 'CPM/23/3'
-	-- EXEC spPresentFCBalanceofCustomerPBL '2026-07-16', 'CPM/23/3', 'BPB/22/1'
 BEGIN 
     SET NOCOUNT ON;
 
-    SET @CustomerID = NULLIF(LTRIM(RTRIM(@CustomerID)), '');
-    SET @BranchID = NULLIF(LTRIM(RTRIM(@BranchID)), '');
+    SET @CustomerID = LTRIM(RTRIM(@CustomerID));
 
     -- 1. USD Conversion Rate for TT CLEAN with safe fallbacks
     DECLARE @USDRATE NUMERIC(18, 4);
@@ -58,8 +55,7 @@ BEGIN
         INNER JOIN GroupLC GLC WITH(NOLOCK) ON GLC.GroupSysID = ISNULL(MD.GroupSysID, '')
         WHERE D.IsDeleted = 0 AND D.DRCR_IND = 'C' AND D.IsSendTransactionToCBS = 1 AND D.IsReversedFromCBS = 0
           AND CAST(D.TransactionSendingTimeToCBS AS DATE) <= CAST(@ToDate AS DATE)
-          AND (@CustomerID IS NULL OR GLC.CustomerID = @CustomerID OR GLC.CustomerID = 'O' + @CustomerID OR 'O' + GLC.CustomerID = @CustomerID)
-          AND (@BranchID IS NULL OR GLC.BankBranchID = @BranchID OR GLC.ADBranchID = @BranchID)
+          AND (GLC.CustomerID = @CustomerID OR GLC.CustomerID = 'O' + @CustomerID OR 'O' + GLC.CustomerID = @CustomerID)
 
         UNION ALL
 
@@ -83,8 +79,7 @@ BEGIN
         INNER JOIN GroupLC GLC WITH(NOLOCK) ON GLC.GroupSysID = ISNULL(MD.GroupSysID, '')
         WHERE D.IsDeleted = 0 AND D.DRCR_IND = 'D' AND D.IsSendTransactionToCBS = 1 AND D.IsReversedFromCBS = 0
           AND CAST(D.TransactionSendingTimeToCBS AS DATE) <= CAST(@ToDate AS DATE)
-          AND (@CustomerID IS NULL OR GLC.CustomerID = @CustomerID OR GLC.CustomerID = 'O' + @CustomerID OR 'O' + GLC.CustomerID = @CustomerID)
-          AND (@BranchID IS NULL OR GLC.BankBranchID = @BranchID OR GLC.ADBranchID = @BranchID)
+          AND (GLC.CustomerID = @CustomerID OR GLC.CustomerID = 'O' + @CustomerID OR 'O' + GLC.CustomerID = @CustomerID)
 
         UNION ALL
 
@@ -98,10 +93,8 @@ BEGIN
         FROM MarginEncashmentChild D WITH(NOLOCK)
         INNER JOIN MarginEncashmentMaster MD WITH(NOLOCK) ON MD.MAEMID = D.MAEMID AND MD.IsDeleted = 0 AND MD.IsCheck = 1
         LEFT JOIN GroupLC GLC WITH(NOLOCK) ON GLC.GroupSysID = D.GroupSysID
-        WHERE (@CustomerID IS NULL 
-               OR MD.CustomerID = @CustomerID OR MD.CustomerID = 'O' + @CustomerID OR 'O' + MD.CustomerID = @CustomerID
+        WHERE (MD.CustomerID = @CustomerID OR MD.CustomerID = 'O' + @CustomerID OR 'O' + MD.CustomerID = @CustomerID
                OR GLC.CustomerID = @CustomerID OR GLC.CustomerID = 'O' + @CustomerID OR 'O' + GLC.CustomerID = @CustomerID)
-          AND (@BranchID IS NULL OR GLC.BankBranchID = @BranchID OR GLC.ADBranchID = @BranchID)
           AND CAST(ISNULL(MD.EncashmentDate, MD.DateAdded) AS DATE) <= CAST(@ToDate AS DATE)
 
         UNION ALL
@@ -119,10 +112,8 @@ BEGIN
         INNER JOIN GroupLC GLC WITH(NOLOCK) ON GLC.GroupSysID = BB.GroupSysID
         WHERE D.IsDeleted = 0 AND D.AdditionalFilter = 'Foreign Document Acceptance Master'
           AND CAST(D.DateAdded AS DATE) <= CAST(@ToDate AS DATE)
-          AND (@CustomerID IS NULL 
-               OR M.CustomerID = @CustomerID OR M.CustomerID = 'O' + @CustomerID OR 'O' + M.CustomerID = @CustomerID
+          AND (M.CustomerID = @CustomerID OR M.CustomerID = 'O' + @CustomerID OR 'O' + M.CustomerID = @CustomerID
                OR GLC.CustomerID = @CustomerID OR GLC.CustomerID = 'O' + @CustomerID OR 'O' + GLC.CustomerID = @CustomerID)
-          AND (@BranchID IS NULL OR GLC.BankBranchID = @BranchID OR GLC.ADBranchID = @BranchID)
     ),
     AccountBalances AS (
         SELECT 
@@ -183,14 +174,7 @@ BEGIN
         OR (Bal.MarginAccount = g.MarginAccount AND g.MarginAccount IS NOT NULL AND g.MarginAccount <> '')
     )
     LEFT JOIN [SystemManager]..CurrencyLatestRate cr WITH(NOLOCK) ON cr.CurrencyCode = Bal.Currency AND cr.RateFor = 'TT CLEAN'
-    WHERE (@CustomerID IS NULL OR c.CustomerID = @CustomerID OR c.CustomerID = 'O' + @CustomerID OR 'O' + c.CustomerID = @CustomerID)
-      AND (@BranchID IS NULL 
-           OR g.BankBranchID = @BranchID 
-           OR g.ADBranchID = @BranchID 
-           OR b_cpm.BranchID = @BranchID 
-           OR b_cpm.BranchCode = @BranchID
-           OR b_glc.BranchName = @BranchID
-           OR b_cpm.BranchName = @BranchID)
+    WHERE (c.CustomerID = @CustomerID OR c.CustomerID = 'O' + @CustomerID OR 'O' + c.CustomerID = @CustomerID)
       AND c.IsDeleted = 0
     ORDER BY g.GroupRefNo ASC;
 END
