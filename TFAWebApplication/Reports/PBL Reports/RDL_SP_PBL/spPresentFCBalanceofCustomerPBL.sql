@@ -12,7 +12,7 @@ CREATE OR ALTER PROC [dbo].[spPresentFCBalanceofCustomerPBL]
     @ToDate DATETIME,
     @CustomerID VARCHAR(50)
 AS
-	-- EXEC spPresentFCBalanceofCustomerPBL '2025-07-31', 'CPM/23/3'
+	-- EXEC spPresentFCBalanceofCustomerPBL '2026-07-16', 'CPM/23/3'
 BEGIN 
     SET NOCOUNT ON;
 
@@ -33,29 +33,96 @@ BEGIN
 
     IF ISNULL(@USDRATE, 0) = 0 SET @USDRATE = 120.00;
 
-    -- 2. Latest FC Held Balance snapshot on or before @ToDate (with fallback to latest available)
-    ;WITH LatestFCHeld AS (
+    -- 2. Aggregate Margin and FC Held Transactions up to @ToDate from native EFA tables
+    ;WITH MarginTrans AS (
+        -- 2a. PRSCreationDistributionDetails Credits
         SELECT 
-            h.RECID,
-            h.CURRENCY,
-            h.WORKING_BALANCE,
-            h.ImportDate
-        FROM (
-            SELECT 
-                f.RECID,
-                f.CURRENCY,
-                f.WORKING_BALANCE,
-                f.ImportDate,
-                ROW_NUMBER() OVER (
-                    PARTITION BY f.RECID 
-                    ORDER BY 
-                        CASE WHEN CAST(f.ImportDate AS DATE) <= CAST(@ToDate AS DATE) THEN 0 ELSE 1 END ASC,
-                        CASE WHEN CAST(f.ImportDate AS DATE) <= CAST(@ToDate AS DATE) THEN f.ImportDate END DESC,
-                        f.ImportDate DESC
-                ) AS rn
-            FROM [EFA_API_Exchange]..tblLoanListingFCHeldAPIExchange f WITH(NOLOCK)
-        ) h
-        WHERE h.rn = 1
+            D.AC_NO AS MarginAccount,
+            GLC.GroupSysID,
+            D.DistributedCCY AS Currency,
+            CASE WHEN D.DistributedCCY = 'BDT' THEN ISNULL(D.FCCPer, 0) ELSE ISNULL(D.DistributedValue, 0) END AS CreditAmount,
+            CAST(0 AS DECIMAL(18, 4)) AS DebitAmount
+        FROM PRSCreationDistributionDetails D WITH(NOLOCK)
+        INNER JOIN PRSCreationMaster M WITH(NOLOCK) ON M.PRSSysID = D.PRSSysID AND M.IsDeleted = 0 AND M.IsCheck = 1
+        INNER JOIN (
+            SELECT EBIID, MasterDocID FROM ExportBillInitiationMaster WITH(NOLOCK) WHERE IsDeleted = 0 AND ISNULL(IsCancelled, 0) = 0
+            UNION ALL
+            SELECT EBIID, MasterDocID FROM LocalExportBillInitiationMaster WITH(NOLOCK) WHERE IsDeleted = 0 AND ISNULL(IsCancelled, 0) = 0
+            UNION ALL
+            SELECT RMTCMID AS EBIID, MasterDocOrEBIID AS MasterDocID FROM RMTCreationMaster WITH(NOLOCK) WHERE IsDeleted = 0 AND ISNULL(IsCancelled, 0) = 0
+        ) Bill ON Bill.EBIID = ISNULL(D.BillRefNo, '')
+        INNER JOIN MasterDoc MD WITH(NOLOCK) ON MD.MasterDocID = Bill.MasterDocID
+        INNER JOIN GroupLC GLC WITH(NOLOCK) ON GLC.GroupSysID = ISNULL(MD.GroupSysID, '')
+        WHERE D.IsDeleted = 0 AND D.DRCR_IND = 'C' AND D.IsSendTransactionToCBS = 1 AND D.IsReversedFromCBS = 0
+          AND CAST(D.TransactionSendingTimeToCBS AS DATE) <= CAST(@ToDate AS DATE)
+          AND (GLC.CustomerID = @CustomerID OR GLC.CustomerID = 'O' + @CustomerID OR 'O' + GLC.CustomerID = @CustomerID)
+
+        UNION ALL
+
+        -- 2b. PRSCreationDistributionDetails Debits
+        SELECT 
+            D.AC_NO AS MarginAccount,
+            GLC.GroupSysID,
+            D.DistributedCCY AS Currency,
+            CAST(0 AS DECIMAL(18, 4)) AS CreditAmount,
+            CASE WHEN D.DistributedCCY = 'BDT' THEN ISNULL(D.LCY_AMOUNT, 0) ELSE ISNULL(D.D_Amount, 0) END AS DebitAmount
+        FROM PRSCreationDistributionDetails D WITH(NOLOCK)
+        INNER JOIN PRSCreationMaster M WITH(NOLOCK) ON M.PRSSysID = D.PRSSysID AND M.IsDeleted = 0 AND M.IsCheck = 1
+        INNER JOIN (
+            SELECT EBIID, MasterDocID FROM ExportBillInitiationMaster WITH(NOLOCK) WHERE IsDeleted = 0 AND ISNULL(IsCancelled, 0) = 0
+            UNION ALL
+            SELECT EBIID, MasterDocID FROM LocalExportBillInitiationMaster WITH(NOLOCK) WHERE IsDeleted = 0 AND ISNULL(IsCancelled, 0) = 0
+            UNION ALL
+            SELECT RMTCMID AS EBIID, MasterDocOrEBIID AS MasterDocID FROM RMTCreationMaster WITH(NOLOCK) WHERE IsDeleted = 0 AND ISNULL(IsCancelled, 0) = 0
+        ) Bill ON Bill.EBIID = ISNULL(D.BillRefNo, '')
+        INNER JOIN MasterDoc MD WITH(NOLOCK) ON MD.MasterDocID = Bill.MasterDocID
+        INNER JOIN GroupLC GLC WITH(NOLOCK) ON GLC.GroupSysID = ISNULL(MD.GroupSysID, '')
+        WHERE D.IsDeleted = 0 AND D.DRCR_IND = 'D' AND D.IsSendTransactionToCBS = 1 AND D.IsReversedFromCBS = 0
+          AND CAST(D.TransactionSendingTimeToCBS AS DATE) <= CAST(@ToDate AS DATE)
+          AND (GLC.CustomerID = @CustomerID OR GLC.CustomerID = 'O' + @CustomerID OR 'O' + GLC.CustomerID = @CustomerID)
+
+        UNION ALL
+
+        -- 2c. Margin Encashment (Credits & Debits)
+        SELECT 
+            MD.MarginAC AS MarginAccount,
+            D.GroupSysID,
+            GLC.CurrencyCode AS Currency,
+            CASE WHEN D.DebitCredit = 'Credit' THEN ISNULL(D.NetMarginPosition, 0) ELSE 0 END AS CreditAmount,
+            CASE WHEN D.DebitCredit = 'Credit' THEN 0 ELSE ISNULL(D.NetMarginPosition, 0) END AS DebitAmount
+        FROM MarginEncashmentChild D WITH(NOLOCK)
+        INNER JOIN MarginEncashmentMaster MD WITH(NOLOCK) ON MD.MAEMID = D.MAEMID AND MD.IsDeleted = 0 AND MD.IsCheck = 1
+        LEFT JOIN GroupLC GLC WITH(NOLOCK) ON GLC.GroupSysID = D.GroupSysID
+        WHERE (MD.CustomerID = @CustomerID OR MD.CustomerID = 'O' + @CustomerID OR 'O' + MD.CustomerID = @CustomerID
+               OR GLC.CustomerID = @CustomerID OR GLC.CustomerID = 'O' + @CustomerID OR 'O' + GLC.CustomerID = @CustomerID)
+          AND CAST(ISNULL(MD.EncashmentDate, MD.DateAdded) AS DATE) <= CAST(@ToDate AS DATE)
+
+        UNION ALL
+
+        -- 2d. Customer Voucher Transactions (Foreign Document Acceptance Master)
+        SELECT 
+            CASE WHEN D.CreditAmount > 0 THEN D.CreditAccountNo ELSE D.DebitAccountNo END AS MarginAccount,
+            GLC.GroupSysID,
+            CASE WHEN D.CreditAmount > 0 THEN D.CreditCurrency ELSE D.DebitCurrency END AS Currency,
+            ISNULL(D.CreditAmount, 0) AS CreditAmount,
+            ISNULL(D.DebitAmount, 0) AS DebitAmount
+        FROM CustomerVoucherTransDetails D WITH(NOLOCK)
+        INNER JOIN ForeignDocumentAcceptanceMaster M WITH(NOLOCK) ON ISNULL(M.ExternalID, '') = ISNULL(D.AdditionalMasterID, '') AND M.IsDeleted = 0 AND M.IsCancelled = 0
+        INNER JOIN BBLCMaster BB WITH(NOLOCK) ON BB.BBLCID = M.BBLCID
+        INNER JOIN GroupLC GLC WITH(NOLOCK) ON GLC.GroupSysID = BB.GroupSysID
+        WHERE D.IsDeleted = 0 AND D.AdditionalFilter = 'Foreign Document Acceptance Master'
+          AND CAST(D.DateAdded AS DATE) <= CAST(@ToDate AS DATE)
+          AND (M.CustomerID = @CustomerID OR M.CustomerID = 'O' + @CustomerID OR 'O' + M.CustomerID = @CustomerID
+               OR GLC.CustomerID = @CustomerID OR GLC.CustomerID = 'O' + @CustomerID OR 'O' + GLC.CustomerID = @CustomerID)
+    ),
+    AccountBalances AS (
+        SELECT 
+            COALESCE(NULLIF(LTRIM(RTRIM(MarginAccount)), ''), '') AS MarginAccount,
+            GroupSysID,
+            MAX(Currency) AS Currency,
+            SUM(ISNULL(CreditAmount, 0) - ISNULL(DebitAmount, 0)) AS NetBalance
+        FROM MarginTrans
+        GROUP BY MarginAccount, GroupSysID
     )
     SELECT DISTINCT
         g.GroupSysID,
@@ -76,19 +143,20 @@ BEGIN
                 ,1,1,'')
             ELSE NULL 
         END,
-        FCAccountNo = g.MarginAccount,
+        FCAccountNo = COALESCE(NULLIF(LTRIM(RTRIM(g.MarginAccount)), ''), Bal.MarginAccount, ''),
         FCBalance = ROUND(
             CASE 
-                WHEN FCHeld.RECID IS NULL OR ISNULL(FCHeld.WORKING_BALANCE, 0) = 0 THEN 0
-                WHEN FCHeld.CURRENCY = 'USD' THEN ISNULL(FCHeld.WORKING_BALANCE, 0)
-                ELSE (ISNULL(FCHeld.WORKING_BALANCE, 0) * ISNULL(cr.ConvertFactor, 1.0)) / @USDRATE
+                WHEN Bal.NetBalance IS NULL OR Bal.NetBalance <= 0 THEN 0
+                WHEN Bal.Currency = 'USD' THEN Bal.NetBalance
+                WHEN Bal.Currency = 'BDT' THEN Bal.NetBalance / @USDRATE
+                ELSE (Bal.NetBalance * ISNULL(cr.ConvertFactor, 1.0)) / @USDRATE
             END, 2),
         FCBalanceBDTinCr = ROUND(
             CASE 
-                WHEN FCHeld.RECID IS NULL OR ISNULL(FCHeld.WORKING_BALANCE, 0) = 0 THEN 0
-                WHEN FCHeld.CURRENCY = 'BDT' THEN ISNULL(FCHeld.WORKING_BALANCE, 0) / 10000000.0
-                WHEN FCHeld.CURRENCY = 'USD' THEN (ISNULL(FCHeld.WORKING_BALANCE, 0) * @USDRATE) / 10000000.0
-                ELSE (ISNULL(FCHeld.WORKING_BALANCE, 0) * ISNULL(cr.ConvertFactor, @USDRATE)) / 10000000.0
+                WHEN Bal.NetBalance IS NULL OR Bal.NetBalance <= 0 THEN 0
+                WHEN Bal.Currency = 'BDT' THEN Bal.NetBalance / 10000000.0
+                WHEN Bal.Currency = 'USD' THEN (Bal.NetBalance * @USDRATE) / 10000000.0
+                ELSE (Bal.NetBalance * ISNULL(cr.ConvertFactor, @USDRATE)) / 10000000.0
             END, 4),
         g.MarginAccount
     FROM [SystemManager]..CustomerProfileMaster c WITH(NOLOCK)
@@ -100,8 +168,11 @@ BEGIN
         OR b_cpm.BranchID = c.BranchCode 
         OR (b_cpm.ADCode = c.ADCode AND c.ADCode IS NOT NULL AND c.ADCode <> '')
     )
-    LEFT JOIN LatestFCHeld FCHeld ON FCHeld.RECID = g.MarginAccount
-    LEFT JOIN [SystemManager]..CurrencyLatestRate cr WITH(NOLOCK) ON cr.CurrencyCode = FCHeld.CURRENCY AND cr.RateFor = 'TT CLEAN'
+    LEFT JOIN AccountBalances Bal ON (
+        (Bal.GroupSysID = g.GroupSysID AND g.GroupSysID IS NOT NULL)
+        OR (Bal.MarginAccount = g.MarginAccount AND g.MarginAccount IS NOT NULL AND g.MarginAccount <> '')
+    )
+    LEFT JOIN [SystemManager]..CurrencyLatestRate cr WITH(NOLOCK) ON cr.CurrencyCode = Bal.Currency AND cr.RateFor = 'TT CLEAN'
     WHERE (c.CustomerID = @CustomerID OR c.CustomerID = 'O' + @CustomerID OR 'O' + c.CustomerID = @CustomerID)
       AND c.IsDeleted = 0
     ORDER BY g.GroupRefNo ASC;
