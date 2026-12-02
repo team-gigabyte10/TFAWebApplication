@@ -6,7 +6,7 @@ GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-ALTER PROC [dbo].[SP_RTP_AssetLiabilityCoveragePositionExporterWiseDBL]
+CREATE OR ALTER PROC [dbo].[SP_RTP_AssetLiabilityCoveragePositionExporterWiseDBL]
 	@BranchID    VARCHAR(50),
 	@CustomerID	 VARCHAR(50)
 AS									
@@ -400,13 +400,13 @@ BEGIN
 	DECLARE @TotalLiabilities_USD DECIMAL(18,2) = @TotalImportLiability_USD + @PC_USD + @ODOthers_USD + @FDBP_USD + @TimeLoan_USD + @ForcedLoan_USD;
 	DECLARE @NetPosition_USD DECIMAL(18,2) = @TotalAssets_USD - @TotalLiabilities_USD;
 
-	-- Table 2: BDT in Million
-	DECLARE @BBLCOuts_M DECIMAL(18,2) = CAST(@BBLCOut_BDT * @Amount2Million AS DECIMAL(18,2));
-	DECLARE @BTBBillOuts_M DECIMAL(18,2) = CAST(@BTBBill_BDT * @Amount2Million AS DECIMAL(18,2));
-	DECLARE @EDFOuts_M DECIMAL(18,2) = CAST(@EDFLoan_BDT * @Amount2Million AS DECIMAL(18,2));
-	DECLARE @TotalImportLiability_M DECIMAL(18,2) = @BBLCOuts_M + @BTBBillOuts_M + @EDFOuts_M;
-	DECLARE @DFCBalance_M DECIMAL(18,2) = CAST(@DFCBalance_BDT * @Amount2Million AS DECIMAL(18,2));
-	DECLARE @DocUnderCollection_M DECIMAL(18,2) = CAST(@DocUnderCollection_BDT * @Amount2Million AS DECIMAL(18,2));
+	-- Table 2: In Eqv. USD (matching Table 1 USD figures)
+	DECLARE @BBLCOuts_M DECIMAL(18,2) = @BTBLC_USD;
+	DECLARE @BTBBillOuts_M DECIMAL(18,2) = @BTBBill_USD;
+	DECLARE @EDFOuts_M DECIMAL(18,2) = @EDFLoan_USD;
+	DECLARE @TotalImportLiability_M DECIMAL(18,2) = @TotalImportLiability_USD;
+	DECLARE @DFCBalance_M DECIMAL(18,2) = @FCHeldBalance_USD;
+	DECLARE @DocUnderCollection_M DECIMAL(18,2) = @DocUnderCollection_USD;
 	DECLARE @Coverage_M DECIMAL(18,2) = @DFCBalance_M + @DocUnderCollection_M;
 
 	--------------------------------------------------------------------------------------
@@ -438,7 +438,7 @@ BEGIN
 		-- Table 1: Net Position (Condition 2)
 		@NetPosition_USD AS NetPosition,
 
-		-- Table 2: Summary of BBLC O/S and Coverage Position (BDT in Million)
+		-- Table 2: Summary of BBLC O/S and Coverage Position (In Eqv. USD)
 		@BBLCOuts_M AS OutstandingBBLCAmount,
 		@BTBBillOuts_M AS ABP_M,
 		@EDFOuts_M AS EDF_M,

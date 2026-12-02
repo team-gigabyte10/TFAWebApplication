@@ -8,40 +8,63 @@ GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE Or Alter Proc [dbo].[RTGSRegisterPBL]
-@FromDate date,@ToDate date
-as
-Begin
-----  Exec RTGSRegisterPBL '2024-01-01','2025-10-01'
-Declare @USDRate numeric(18,4)
-Select @USDRate=ConvertFactor from [SystemManager]..CurrencyLatestRate  with(nolock) where CurrencyCode='USD' and RateFor='BC SELLING'
+CREATE OR ALTER PROC [dbo].[RTGSRegisterPBL]
+    @FromDate DATE,
+    @ToDate DATE
+AS
+BEGIN
+    SET NOCOUNT ON;
 
+    -- EXEC RTGSRegisterPBL '2024-01-01', '2025-10-01'
 
-Select distinct  
-rDate=r.RequestDate,
-RTGSNo=i.BBLCNo,
-Amount=isnull(Isnull(b.BBLCAmount,c.ImportLCAmount),r.ProposedAmount),
-Applicant=cus.CustomerName,
-Benificiary=Isnull(beni.Name ,r.Benificiary),
-Commodity=com.CommodityName,
-FTNo=null,
-Inputter=Isnull(r.AddedBy,r.MakeBy),
-SalesContractNo=null
-																													
-from BBLCRequestMaster r with(nolock)
-left join BBLCIssuance i with(nolock) on r.BBLCID=i.BBLCID
-Left Join BBLCMaster b with(nolock) on b.BBLCID=r.BBLCID
-left join ImportLCMaster c with(nolock) on c.ImportLCID=r.BBLCID
-Left Join [SystemManager]..Contacts beni with(nolock) on beni.code=r.Benificiary
-Left Join [SystemManager]..CommodityMaster com with(nolock) on com.CommodityMasterID=r.Commodity
-LEFT JOIN [SystemManager]..CustomerProfileMaster cus with(nolock) on cus.CustomerID=r.CustomerID
-LEFT JOIN [SystemManager]..CurrencyLatestRate clr  with(nolock) on clr.CurrencyCode=r.Currency and clr.RateFor='BC SELLING'
-where
-CONVERT(DATE,r.RequestDate) Between @FromDate and @ToDate  
-	and r.IsDeleted = 0 and r.IsCancelled=0
-	and i.LCode in('16','32','BBLC16','BBLC32','CASH16','CASH32','CASHLC16','CASHLC32')
---order by r.RequestDate desc
-End
+    SELECT DISTINCT
+        rDate = r.RequestDate,
+        RTGSNo = COALESCE(
+            NULLIF(LTRIM(RTRIM(i.BBLCNo)), ''),
+            NULLIF(LTRIM(RTRIM(b.BBLCNo)), ''),
+            NULLIF(LTRIM(RTRIM(c.ImportLCNo)), ''),
+            ''
+        ),
+        Amount = ISNULL(ISNULL(b.BBLCAmount, c.ImportLCAmount), r.ProposedAmount),
+        Applicant = ISNULL(cus.CustomerName, ''),
+        Benificiary = COALESCE(NULLIF(LTRIM(RTRIM(beni.Name)), ''), NULLIF(LTRIM(RTRIM(r.Benificiary)), ''), ''),
+        Commodity = ISNULL(com.CommodityName, ''),
+        FTNo = CAST(NULL AS VARCHAR(100)),
+        Inputter = COALESCE(NULLIF(LTRIM(RTRIM(r.AddedBy)), ''), NULLIF(LTRIM(RTRIM(r.MakeBy)), ''), ''),
+        JobNumber = ISNULL(glc.GroupRefNo, ''),
+        SalesContractNo = CASE
+            WHEN glc.GroupSysID IS NOT NULL THEN
+                ISNULL(STUFF((
+                    SELECT DISTINCT ', ' + LTRIM(RTRIM(md.LCNo))
+                    FROM MasterDoc md WITH(NOLOCK)
+                    WHERE md.GroupSysID = glc.GroupSysID
+                      AND md.IsDeleted = 0
+                      AND ISNULL(md.IsCancelled, 0) = 0
+                      AND NULLIF(LTRIM(RTRIM(md.LCNo)), '') IS NOT NULL
+                    FOR XML PATH(''), TYPE
+                ).value('.', 'NVARCHAR(MAX)'), 1, 2, ''), '')
+            ELSE ''
+        END
+    FROM BBLCRequestMaster r WITH(NOLOCK)
+    LEFT JOIN BBLCIssuance i WITH(NOLOCK) ON r.BBLCID = i.BBLCID AND ISNULL(i.IsDeleted, 0) = 0
+    LEFT JOIN BBLCMaster b WITH(NOLOCK) ON b.BBLCID = r.BBLCID AND ISNULL(b.IsDeleted, 0) = 0
+    LEFT JOIN ImportLCMaster c WITH(NOLOCK) ON c.ImportLCID = r.BBLCID AND ISNULL(c.IsDeleted, 0) = 0
+    LEFT JOIN GroupLC glc WITH(NOLOCK)
+        ON glc.GroupSysID = COALESCE(NULLIF(LTRIM(RTRIM(b.GroupSysID)), ''), NULLIF(LTRIM(RTRIM(r.GroupSysID)), ''))
+       AND ISNULL(glc.IsDeleted, 0) = 0
+    LEFT JOIN [SystemManager]..Contacts beni WITH(NOLOCK) ON beni.Code = r.Benificiary
+    LEFT JOIN [SystemManager]..CommodityMaster com WITH(NOLOCK) ON com.CommodityMasterID = r.Commodity
+    LEFT JOIN [SystemManager]..CustomerProfileMaster cus WITH(NOLOCK) ON cus.CustomerID = COALESCE(NULLIF(LTRIM(RTRIM(r.CustomerID)), ''), glc.CustomerID)
+    WHERE CONVERT(DATE, r.RequestDate) BETWEEN @FromDate AND @ToDate
+      AND ISNULL(r.IsDeleted, 0) = 0
+      AND ISNULL(r.IsCancelled, 0) = 0
+      AND (
+          i.LCode IN ('16','32','BBLC16','BBLC32','CASH16','CASH32','CASHLC16','CASHLC32')
+          OR b.LCode IN ('16','32','BBLC16','BBLC32','CASH16','CASH32','CASHLC16','CASHLC32')
+          OR c.LCode IN ('16','32','BBLC16','BBLC32','CASH16','CASH32','CASHLC16','CASHLC32')
+      )
+    ORDER BY r.RequestDate ASC;
+END
 GO
 
 
