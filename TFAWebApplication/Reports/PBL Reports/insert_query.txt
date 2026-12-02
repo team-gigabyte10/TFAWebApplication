@@ -1,0 +1,35 @@
+-- 7. Export Order or Customer wise FC Held Balance
+
+INSERT INTO [SystemManager].[dbo].[ReportSuite] (
+    [ReportId],
+    [ApplicationId],
+    [ParentId],
+    [DisplayName],
+    [ReportName],
+    [ReportPath],
+    [ConName],
+    [SeqNo],
+    [IsVisible]
+)
+VALUES (19023, 2, 380, 'Export Order or Customer wise FC Held Balance', 'PresentFCBalanceofCustomer.rdl', '\\Reports\Transaction\', 'OTS', 5, 1);
+
+INSERT INTO [SystemManager].[dbo].[ReportSuiteField] (
+    [ReportFieldId],
+    [ReportId],
+    [ValueField],
+    [LabelField],
+    [Label],
+    [DefaultValue],
+    [FieldType],
+    [MapField],
+    [IsSysParameter],
+    [ReferenceSource],
+    [Operators],
+    [FilterOnly],
+    [SeqNo],
+    [MultiSelect]
+)
+
+VALUES (190231, 19023, 'ToDate',       'ToDate',       'To Date',     NULL, 'DateTime', NULL, 0, NULL, NULL, 0, 1, 0),
+       (190232, 19023, 'BranchID', 'BranchName', 'Branch Name', NULL, 'String',   NULL, 0, 'SELECT DISTINCT BPB.BranchID, BPB.BranchName FROM [SystemManager]..[BankProfileBranch] BPB WITH(NOLOCK) WHERE BPB.IsDeleted = 0 ORDER BY BPB.BranchName ASC', NULL, 0, 3, 0), 
+       (190233, 19023, 'CustomerID',       'CustomerName',       ' Customer Name',   NULL, 'String',   NULL, 0, 'SELECT DISTINCT CPM.CustomerName + '' - '' + CPM.CIF AS CustomerName, CPM.CustomerID FROM SystemManager..CustomerProfileMaster CPM WHERE CPM.IsDeleted = 0', NULL, 0, 4, 0);
