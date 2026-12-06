@@ -1,0 +1,4 @@
+1.  Update SystemManager..ReportSuite Set ReportName = 'BTBBillOutstandingAtSpecificMaturityDateWithDFCBalancePBL.rdl' Where ReportId = 324;
+
+
+2.  Update SystemManager..ReportSuite Set DisplayName = 'IDBC - Export Performance of all Branches' Where ReportId = 430;

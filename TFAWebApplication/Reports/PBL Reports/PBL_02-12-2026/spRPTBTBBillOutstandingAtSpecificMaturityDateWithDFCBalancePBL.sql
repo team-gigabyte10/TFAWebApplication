@@ -6,7 +6,7 @@ GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE OR ALTER PROC [dbo].[spRPTBTBBillOutstandingAtSpecificMaturityDateWithDFCBalance]
+CREATE OR ALTER PROC [dbo].[spRPTBTBBillOutstandingAtSpecificMaturityDateWithDFCBalancePBL]
     @AsOnDate DATETIME,
     @CustomerID VARCHAR(50) = NULL
 AS
