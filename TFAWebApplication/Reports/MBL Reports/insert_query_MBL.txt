@@ -1,0 +1,31 @@
+INSERT INTO [SystemManager].[dbo].[ReportSuite] (
+    [ReportId],
+    [ApplicationId],
+    [ParentId],
+    [DisplayName],
+    [ReportName],
+    [ReportPath],
+    [ConName],
+    [SeqNo],
+    [IsVisible]
+)
+VALUES (445, 2, 380, 'Monthly Statement Of Outstanding Export Bills', 'MonthlyStatementOfOutstandingExportBillsMBL.rdl', '\\Reports\Transaction\', 'OTS', 10, 1);
+
+INSERT INTO [SystemManager].[dbo].[ReportSuiteField] (
+    [ReportFieldId],
+    [ReportId],
+    [ValueField],
+    [LabelField],
+    [Label],
+    [DefaultValue],
+    [FieldType],
+    [MapField],
+    [IsSysParameter],
+    [ReferenceSource],
+    [Operators],
+    [FilterOnly],
+    [SeqNo],
+    [MultiSelect]
+)
+
+VALUES (411, 445, 'AsOnDate',     'AsOnDate',     'As On Date',   NULL, 'DateTime', NULL, 0, NULL, NULL, 0, 1, 0);

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Report xmlns:rd="http://schemas.microsoft.com/SQLServer/reporting/reportdesigner" xmlns:cl="http://schemas.microsoft.com/sqlserver/reporting/2010/01/componentdefinition" xmlns="http://schemas.microsoft.com/sqlserver/reporting/2010/01/reportdefinition">
   <AutoRefresh>0</AutoRefresh>
   <DataSources>
@@ -6,6 +6,7 @@
       <ConnectionProperties>
         <DataProvider>SQL</DataProvider>
         <ConnectString>Data Source=192.168.1.3\MBLTEST;Initial Catalog=EFA</ConnectString>
+        <Prompt>Specify a user name and password for data source DataSource1:</Prompt>
       </ConnectionProperties>
       <rd:SecurityType>DataBase</rd:SecurityType>
       <rd:DataSourceID>9c4e2a17-6f5b-4a38-91d2-8e7b4c2f6109</rd:DataSourceID>
@@ -148,13 +149,13 @@
                           <rd:DefaultName>T1HdrParticulars</rd:DefaultName>
                           <Style>
                             <Border>
-                              <Color>#5A6577</Color>
+                              <Color>#5a6577</Color>
                               <Style>Solid</Style>
                             </Border>
                             <BottomBorder>
                               <Style>None</Style>
                             </BottomBorder>
-                            <BackgroundColor>#D9E2EC</BackgroundColor>
+                            <BackgroundColor>#d9e2ec</BackgroundColor>
                             <VerticalAlign>Bottom</VerticalAlign>
                             <PaddingLeft>5pt</PaddingLeft>
                             <PaddingRight>5pt</PaddingRight>
@@ -189,10 +190,10 @@
                           <rd:DefaultName>T1HdrSight</rd:DefaultName>
                           <Style>
                             <Border>
-                              <Color>#5A6577</Color>
+                              <Color>#5a6577</Color>
                               <Style>Solid</Style>
                             </Border>
-                            <BackgroundColor>#D9E2EC</BackgroundColor>
+                            <BackgroundColor>#d9e2ec</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>4pt</PaddingLeft>
                             <PaddingRight>4pt</PaddingRight>
@@ -227,10 +228,10 @@
                           <rd:DefaultName>T1HdrUsance</rd:DefaultName>
                           <Style>
                             <Border>
-                              <Color>#5A6577</Color>
+                              <Color>#5a6577</Color>
                               <Style>Solid</Style>
                             </Border>
-                            <BackgroundColor>#D9E2EC</BackgroundColor>
+                            <BackgroundColor>#d9e2ec</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>4pt</PaddingLeft>
                             <PaddingRight>4pt</PaddingRight>
@@ -265,10 +266,10 @@
                           <rd:DefaultName>T1HdrTotal</rd:DefaultName>
                           <Style>
                             <Border>
-                              <Color>#5A6577</Color>
+                              <Color>#5a6577</Color>
                               <Style>Solid</Style>
                             </Border>
-                            <BackgroundColor>#D9E2EC</BackgroundColor>
+                            <BackgroundColor>#d9e2ec</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>4pt</PaddingLeft>
                             <PaddingRight>4pt</PaddingRight>
@@ -305,13 +306,13 @@
                           <rd:DefaultName>T1SubParticulars</rd:DefaultName>
                           <Style>
                             <Border>
-                              <Color>#5A6577</Color>
+                              <Color>#5a6577</Color>
                               <Style>Solid</Style>
                             </Border>
                             <TopBorder>
                               <Style>None</Style>
                             </TopBorder>
-                            <BackgroundColor>#D9E2EC</BackgroundColor>
+                            <BackgroundColor>#d9e2ec</BackgroundColor>
                             <PaddingLeft>5pt</PaddingLeft>
                             <PaddingRight>5pt</PaddingRight>
                             <PaddingTop>2pt</PaddingTop>
@@ -345,10 +346,10 @@
                           <rd:DefaultName>T1SubSight</rd:DefaultName>
                           <Style>
                             <Border>
-                              <Color>#5A6577</Color>
+                              <Color>#5a6577</Color>
                               <Style>Solid</Style>
                             </Border>
-                            <BackgroundColor>#EDF2F7</BackgroundColor>
+                            <BackgroundColor>#edf2f7</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>4pt</PaddingLeft>
                             <PaddingRight>4pt</PaddingRight>
@@ -383,10 +384,10 @@
                           <rd:DefaultName>T1SubUsance</rd:DefaultName>
                           <Style>
                             <Border>
-                              <Color>#5A6577</Color>
+                              <Color>#5a6577</Color>
                               <Style>Solid</Style>
                             </Border>
-                            <BackgroundColor>#EDF2F7</BackgroundColor>
+                            <BackgroundColor>#edf2f7</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>4pt</PaddingLeft>
                             <PaddingRight>4pt</PaddingRight>
@@ -421,10 +422,10 @@
                           <rd:DefaultName>T1SubTotal</rd:DefaultName>
                           <Style>
                             <Border>
-                              <Color>#5A6577</Color>
+                              <Color>#5a6577</Color>
                               <Style>Solid</Style>
                             </Border>
-                            <BackgroundColor>#EDF2F7</BackgroundColor>
+                            <BackgroundColor>#edf2f7</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>4pt</PaddingLeft>
                             <PaddingRight>4pt</PaddingRight>
@@ -464,7 +465,7 @@
                           <rd:DefaultName>T1Particulars</rd:DefaultName>
                           <Style>
                             <Border>
-                              <Color>#B8C2CC</Color>
+                              <Color>#b8c2cc</Color>
                               <Style>Solid</Style>
                             </Border>
                             <BackgroundColor>=IIF(First(Fields!IsBold.Value), "#EEF3F8", "Transparent")</BackgroundColor>
@@ -503,7 +504,7 @@
                           <rd:DefaultName>T1Col1</rd:DefaultName>
                           <Style>
                             <Border>
-                              <Color>#B8C2CC</Color>
+                              <Color>#b8c2cc</Color>
                               <Style>Solid</Style>
                             </Border>
                             <BackgroundColor>=IIF(First(Fields!IsBold.Value), "#EEF3F8", "Transparent")</BackgroundColor>
@@ -542,7 +543,7 @@
                           <rd:DefaultName>T1Col2</rd:DefaultName>
                           <Style>
                             <Border>
-                              <Color>#B8C2CC</Color>
+                              <Color>#b8c2cc</Color>
                               <Style>Solid</Style>
                             </Border>
                             <BackgroundColor>=IIF(First(Fields!IsBold.Value), "#EEF3F8", "Transparent")</BackgroundColor>
@@ -581,7 +582,7 @@
                           <rd:DefaultName>T1Total</rd:DefaultName>
                           <Style>
                             <Border>
-                              <Color>#B8C2CC</Color>
+                              <Color>#b8c2cc</Color>
                               <Style>Solid</Style>
                             </Border>
                             <BackgroundColor>=IIF(First(Fields!IsBold.Value), "#EEF3F8", "Transparent")</BackgroundColor>
@@ -651,7 +652,7 @@
             <Width>7.35in</Width>
             <Style>
               <Border>
-                <Color>#5A6577</Color>
+                <Color>#5a6577</Color>
                 <Style>Solid</Style>
               </Border>
             </Style>
@@ -698,13 +699,13 @@
                           <rd:DefaultName>T2HdrParticulars</rd:DefaultName>
                           <Style>
                             <Border>
-                              <Color>#5A6577</Color>
+                              <Color>#5a6577</Color>
                               <Style>Solid</Style>
                             </Border>
                             <BottomBorder>
                               <Style>None</Style>
                             </BottomBorder>
-                            <BackgroundColor>#D9E2EC</BackgroundColor>
+                            <BackgroundColor>#d9e2ec</BackgroundColor>
                             <VerticalAlign>Bottom</VerticalAlign>
                             <PaddingLeft>5pt</PaddingLeft>
                             <PaddingRight>5pt</PaddingRight>
@@ -739,10 +740,10 @@
                           <rd:DefaultName>T2HdrCurrent</rd:DefaultName>
                           <Style>
                             <Border>
-                              <Color>#5A6577</Color>
+                              <Color>#5a6577</Color>
                               <Style>Solid</Style>
                             </Border>
-                            <BackgroundColor>#D9E2EC</BackgroundColor>
+                            <BackgroundColor>#d9e2ec</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>4pt</PaddingLeft>
                             <PaddingRight>4pt</PaddingRight>
@@ -777,10 +778,10 @@
                           <rd:DefaultName>T2HdrOverdue</rd:DefaultName>
                           <Style>
                             <Border>
-                              <Color>#5A6577</Color>
+                              <Color>#5a6577</Color>
                               <Style>Solid</Style>
                             </Border>
-                            <BackgroundColor>#D9E2EC</BackgroundColor>
+                            <BackgroundColor>#d9e2ec</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>4pt</PaddingLeft>
                             <PaddingRight>4pt</PaddingRight>
@@ -817,13 +818,13 @@
                           <rd:DefaultName>T2SubParticulars</rd:DefaultName>
                           <Style>
                             <Border>
-                              <Color>#5A6577</Color>
+                              <Color>#5a6577</Color>
                               <Style>Solid</Style>
                             </Border>
                             <TopBorder>
                               <Style>None</Style>
                             </TopBorder>
-                            <BackgroundColor>#D9E2EC</BackgroundColor>
+                            <BackgroundColor>#d9e2ec</BackgroundColor>
                             <PaddingLeft>5pt</PaddingLeft>
                             <PaddingRight>5pt</PaddingRight>
                             <PaddingTop>2pt</PaddingTop>
@@ -857,10 +858,10 @@
                           <rd:DefaultName>T2SubCurrent</rd:DefaultName>
                           <Style>
                             <Border>
-                              <Color>#5A6577</Color>
+                              <Color>#5a6577</Color>
                               <Style>Solid</Style>
                             </Border>
-                            <BackgroundColor>#EDF2F7</BackgroundColor>
+                            <BackgroundColor>#edf2f7</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>4pt</PaddingLeft>
                             <PaddingRight>4pt</PaddingRight>
@@ -895,10 +896,10 @@
                           <rd:DefaultName>T2SubOverdue</rd:DefaultName>
                           <Style>
                             <Border>
-                              <Color>#5A6577</Color>
+                              <Color>#5a6577</Color>
                               <Style>Solid</Style>
                             </Border>
-                            <BackgroundColor>#EDF2F7</BackgroundColor>
+                            <BackgroundColor>#edf2f7</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>4pt</PaddingLeft>
                             <PaddingRight>4pt</PaddingRight>
@@ -938,7 +939,7 @@
                           <rd:DefaultName>T2Particulars</rd:DefaultName>
                           <Style>
                             <Border>
-                              <Color>#B8C2CC</Color>
+                              <Color>#b8c2cc</Color>
                               <Style>Solid</Style>
                             </Border>
                             <BackgroundColor>=IIF(First(Fields!IsBold.Value), "#EEF3F8", "Transparent")</BackgroundColor>
@@ -977,7 +978,7 @@
                           <rd:DefaultName>T2Current</rd:DefaultName>
                           <Style>
                             <Border>
-                              <Color>#B8C2CC</Color>
+                              <Color>#b8c2cc</Color>
                               <Style>Solid</Style>
                             </Border>
                             <BackgroundColor>=IIF(First(Fields!IsBold.Value), "#EEF3F8", "Transparent")</BackgroundColor>
@@ -1016,7 +1017,7 @@
                           <rd:DefaultName>T2Overdue</rd:DefaultName>
                           <Style>
                             <Border>
-                              <Color>#B8C2CC</Color>
+                              <Color>#b8c2cc</Color>
                               <Style>Solid</Style>
                             </Border>
                             <BackgroundColor>=IIF(First(Fields!IsBold.Value), "#EEF3F8", "Transparent")</BackgroundColor>
@@ -1086,7 +1087,7 @@
             <ZIndex>1</ZIndex>
             <Style>
               <Border>
-                <Color>#5A6577</Color>
+                <Color>#5a6577</Color>
                 <Style>Solid</Style>
               </Border>
             </Style>
@@ -1159,7 +1160,7 @@
                 <Style>None</Style>
               </Border>
               <TopBorder>
-                <Color>#5A6577</Color>
+                <Color>#5a6577</Color>
                 <Style>Solid</Style>
               </TopBorder>
               <VerticalAlign>Middle</VerticalAlign>
@@ -1200,7 +1201,7 @@
                 <Style>None</Style>
               </Border>
               <TopBorder>
-                <Color>#5A6577</Color>
+                <Color>#5a6577</Color>
                 <Style>Solid</Style>
               </TopBorder>
               <VerticalAlign>Middle</VerticalAlign>
@@ -1246,7 +1247,6 @@
                 </Paragraph>
               </Paragraphs>
               <rd:DefaultName>HdrCompanyName</rd:DefaultName>
-              <Top>0in</Top>
               <Left>0.05in</Left>
               <Height>0.3in</Height>
               <Width>7.35in</Width>
@@ -1334,7 +1334,6 @@
                       <Value>="Position as on " &amp; Format(DateSerial(Year(Parameters!AsOnDate.Value), Month(Parameters!AsOnDate.Value) + 1, 0), "dd.MM.yyyy") &amp; " (last day of month under report), " &amp; Format(DateSerial(Year(Parameters!AsOnDate.Value), Month(Parameters!AsOnDate.Value) + 1, 0), "MMMM, yyyy")</Value>
                       <Style>
                         <FontFamily>Calibri</FontFamily>
-                        <FontSize>10pt</FontSize>
                         <FontWeight>Bold</FontWeight>
                       </Style>
                     </TextRun>
@@ -1366,9 +1365,9 @@
                     <TextRun>
                       <Value>(To be submitted within 10th day of the month following that to which it relates)</Value>
                       <Style>
+                        <FontStyle>Italic</FontStyle>
                         <FontFamily>Calibri</FontFamily>
                         <FontSize>8.5pt</FontSize>
-                        <FontStyle>Italic</FontStyle>
                       </Style>
                     </TextRun>
                   </TextRuns>
