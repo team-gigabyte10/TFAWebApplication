@@ -1,0 +1,29 @@
+Update SystemManager..ReportSuite Set ReportName = 'BTBBillOutstandingAtSpecificMaturityDateWithDFCBalancePBL.rdl' Where ReportId = 324;
+
+
+
+
+Update SystemManager..ReportSuite Set DisplayName = 'IDBC - Export Performance of all Branches' Where ReportId = 430;
+
+
+
+
+INSERT INTO [SystemManager].[dbo].[ReportSuiteField] (
+    [ReportFieldId],
+    [ReportId],
+    [ValueField],
+    [LabelField],
+    [Label],
+    [DefaultValue],
+    [FieldType],
+    [MapField],
+    [IsSysParameter],
+    [ReferenceSource],
+    [Operators],
+    [FilterOnly],
+    [SeqNo],
+    [MultiSelect]
+)
+
+VALUES (1216485, 444, 'ADBranchID', 'BranchName', 'Ad Bank Branch', NULL, 'String',   NULL, 0, 'SELECT DISTINCT BPB.BranchID AS ADBranchID, BPB.BranchName FROM [SystemManager]..[BankProfileBranch] BPB WITH(NOLOCK) WHERE BPB.IsDeleted = 0 AND BPB.IsADCode = 1 ORDER BY BPB.BranchName ASC', NULL, 0, 3, 0), 
+       (1216486, 444, 'CustomerID',       'CustomerName',       ' Customer Name',   NULL, 'String',   NULL, 0, 'SELECT DISTINCT CPM.CustomerName + '' - '' + CPM.CIF AS CustomerName, CPM.CustomerID FROM SystemManager..CustomerProfileMaster CPM WHERE CPM.IsDeleted = 0', NULL, 0, 4, 0);
