@@ -21,7 +21,11 @@ BEGIN
 		BBLCM.BBLCNo AS LCNumber,
 		GL.GroupRefNo AS TAGNumber,
 		CPM.CustomerName AS Customer,
-		BBLCM.Benificiary AS Beneficiary,
+		COALESCE(
+			NULLIF(LTRIM(RTRIM(BenContact.Name)), ''),
+			NULLIF(LTRIM(RTRIM(FDAMBenContact.Name)), ''),
+			''
+		) AS Beneficiary,
 		FDAM.Currency AS CCY,
 		ISNULL(FDAM.BillAmount, 0) AS BillAmount,
 		COALESCE(NegoBank.Name, FDAM.NEGOTIATING_BANK, '') AS DocumentForwardingBank,
@@ -59,6 +63,20 @@ BEGIN
 		LEFT JOIN SystemManager..BankProfileBranch BPB WITH(NOLOCK) ON BPB.BranchID = ISNULL(FDAM.BranchID, '') 
 		LEFT JOIN SystemManager..CustomerProfileMaster CPM WITH(NOLOCK) ON CPM.CustomerID = FDAM.CustomerID
 		LEFT JOIN SystemManager..Contacts NegoBank WITH(NOLOCK) ON NegoBank.Code = FDAM.NegotiatingBank
+		OUTER APPLY (
+			SELECT TOP 1 C.Name
+			FROM SystemManager..Contacts C WITH(NOLOCK)
+			WHERE NULLIF(LTRIM(RTRIM(BBLCM.Benificiary)), '') IS NOT NULL
+			  AND (C.Code = LTRIM(RTRIM(BBLCM.Benificiary)) OR C.Name = LTRIM(RTRIM(BBLCM.Benificiary)))
+			ORDER BY CASE WHEN C.Code = LTRIM(RTRIM(BBLCM.Benificiary)) THEN 0 ELSE 1 END
+		) BenContact
+		OUTER APPLY (
+			SELECT TOP 1 C.Name
+			FROM SystemManager..Contacts C WITH(NOLOCK)
+			WHERE NULLIF(LTRIM(RTRIM(FDAM.Beneficiary)), '') IS NOT NULL
+			  AND (C.Code = LTRIM(RTRIM(FDAM.Beneficiary)) OR C.Name = LTRIM(RTRIM(FDAM.Beneficiary)))
+			ORDER BY CASE WHEN C.Code = LTRIM(RTRIM(FDAM.Beneficiary)) THEN 0 ELSE 1 END
+		) FDAMBenContact
 		LEFT JOIN SystemManager..EntityFixedVariables TenorType WITH(NOLOCK) ON TenorType.EntityID = BBLCM.TenorType
 		LEFT JOIN SystemManager..EntityFixedVariables TenorDes WITH(NOLOCK) ON TenorDes.EntityID = BBLCM.TenorDescription
 		INNER JOIN (
