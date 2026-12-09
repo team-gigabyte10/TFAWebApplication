@@ -32,13 +32,13 @@ BEGIN
         FTNo = CAST(NULL AS VARCHAR(100)),
         Inputter = COALESCE(NULLIF(LTRIM(RTRIM(r.AddedBy)), ''), NULLIF(LTRIM(RTRIM(r.MakeBy)), ''), ''),
         JobNumber = ISNULL(glc.GroupRefNo, ''),
-        SalesContractNo = CASE
+        LCSCNumber = CASE
             WHEN glc.GroupSysID IS NOT NULL THEN
                 ISNULL(STUFF((
                     SELECT DISTINCT ', ' + LTRIM(RTRIM(md.LCNo))
                     FROM MasterDoc md WITH(NOLOCK)
                     WHERE md.GroupSysID = glc.GroupSysID
-                      AND md.IsDeleted = 0
+                      AND ISNULL(md.IsDeleted, 0) = 0
                       AND ISNULL(md.IsCancelled, 0) = 0
                       AND NULLIF(LTRIM(RTRIM(md.LCNo)), '') IS NOT NULL
                     FOR XML PATH(''), TYPE
